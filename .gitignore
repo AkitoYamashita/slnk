@@ -1,0 +1,6 @@
+/target/
+/.tools/
+/dist/
+/hub.yaml
+*.local.*
+.DS_Store
