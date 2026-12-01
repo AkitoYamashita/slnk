@@ -1,0 +1,23 @@
+# 実行前にsrcを自分のファイル・ディレクトリへ変更する。
+# ~/ はホームディレクトリ。相対パスより ~/ または絶対パスを推奨する。
+dotfiles:
+  - src: ~/dotfiles/gitconfig
+    dest: ~/.gitconfig
+
+# 二段リンク: dest -> via -> src
+editor:
+  - src: ~/dotfiles/editor
+    via: ~/.local/share/slnk/editor
+    dest: ~/.config/example-editor
+
+# フィールド単位でOSごとの配置先を変更する。
+settings:
+  - src: ~/dotfiles/example-app/settings.json
+    dest@windows: ~/AppData/Roaming/ExampleApp/settings.json
+    dest@mac: ~/Library/Application Support/ExampleApp/settings.json
+    dest@linux: ~/.config/example-app/settings.json
+
+# Linux以外ではdestがないため対象外になる。
+linux:
+  - src: ~/dotfiles/example-linux.conf
+    dest@linux: ~/.config/example-linux.conf

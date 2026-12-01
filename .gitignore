@@ -1,6 +1,6 @@
 /target/
 /.tools/
 /dist/
-/hub.yaml
+/slnk.yaml
 *.local.*
 .DS_Store

@@ -1,0 +1,164 @@
+# slnk
+
+YAMLに書いた設定から、ファイル・ディレクトリのシンボリックリンクを管理するCLIです。
+Windows、macOS、Linuxに対応し、Bash・Python・jq・yqを実行時に必要としません。
+
+
+## 導入
+
+このリポジトリのReleasesに公開された、自分のOS・CPU向けアーカイブを展開してください。
+初回リリース前、または配布対象以外の環境ではソースからビルドします。
+
+```sh
+cargo build --locked --release
+```
+
+ビルドにはRust 1.85以上と、そのターゲットに対応するリンカーが必要です。
+Windowsの通常のRust MSVC環境ではVisual Studio Build ToolsのC++ビルドツールを使用します。
+生成物はWindowsで`target/release/slnk.exe`、macOS/Linuxで`target/release/slnk`です。
+完成したバイナリの実行にはRustのインストールは不要です。
+
+バイナリは任意のディレクトリに置けます。PATH登録は任意で、自動変更はしません。
+既に同名のコマンドがある場合はフルパスで呼び分けてください。
+
+```powershell
+# PowerShell: バイナリのあるディレクトリから呼ぶ例
+.\slnk.exe --help
+```
+
+```sh
+# macOS / Linux / WindowsのGit Bash
+./slnk --help
+# Git BashではWindows版を ./slnk.exe としても呼べる
+```
+
+Windowsのシンボリックリンク作成には、開発者モードまたはリンク作成権限が必要です。
+slnkは自動昇格やレジストリ変更を行いません。WSLではLinux版を使用します。
+
+
+### セットアップスクリプト
+
+公開済みReleaseからバイナリを取得します。配置先の既定値は`~/bin`です。
+既存の配置先またはPATH上に`slnk`があれば、バージョン確認や上書きをせずSKIPします。
+別製品の同名コマンドもSKIP対象になります。PATH変更・権限昇格・開発者モード変更はしません。
+
+Windows（リポジトリをクローン済みの場合）:
+
+```powershell
+.\setup_slnk.ps1
+# 配置先・バージョンを明示する場合
+.\setup_slnk.ps1 -InstallDir "$HOME\tools\bin" -Version 0.1.0
+```
+
+Linux / macOS（初回Release公開後）:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/AkitoYamashita/slnk/v0.1.0/setup_slnk.sh | bash -s --
+# 配置先・バージョンを明示する場合
+curl -fsSL https://raw.githubusercontent.com/AkitoYamashita/slnk/v0.1.0/setup_slnk.sh | bash -s -- "$HOME/tools/bin" 0.1.0
+```
+
+URLの`v0.1.0`はセットアップスクリプトの版です。第2引数を省略するとバイナリは最新の公開Releaseを取得します。
+Windows版スクリプトも同じタグの`setup_slnk.ps1`を保存して実行できます。
+ダウンロード元を変更する場合はPowerShellの`-Repository owner/repository`、shの第3引数で指定します。
+初回Releaseが未公開、または対応するアーカイブがない場合は失敗し、ソースビルドには切り替えません。
+対応はWindows x64、Linux x64（glibc）、macOS Intel/Apple Siliconです。
+Unix版はBash・curl・tarと、sha256sumまたはshasumを使用します。
+
+アーカイブとSHA-256ファイルは同じGitHub Releaseから取得して照合します。
+ライセンス通知は配置先の`slnk-notices/<配布物名>/`に保持します。
+
+## 設定と使い方
+
+[examples/slnk.yaml](examples/slnk.yaml)を参考に、自分のパスを書いた設定を作成してください。
+設定ファイルの既定位置は、実行時のカレントディレクトリにある`slnk.yaml`です。ソースリポジトリやバイナリを
+その場所に置く必要はなく、`--config`で任意の設定ファイルを指定できます。
+サンプルは架空のパスを使っているため、そのままではリンクを作成できません。
+
+```yaml
+dotfiles:
+  - src: ~/dotfiles/gitconfig
+    dest: ~/.gitconfig
+```
+
+以下はslnkをPATHから呼べる場合の例です。PowerShellでは必要に応じて`slnk`を`.\slnk.exe`に置き換えてください。
+
+```sh
+slnk --config ./my-slnk.yaml status
+slnk --config ./my-slnk.yaml install dotfiles
+slnk --config ./my-slnk.yaml uninstall dotfiles
+```
+
+| コマンド | 動作 |
+| --- | --- |
+| `slnk` / `slnk status` | 設定されたリンクの状態を確認 |
+| `slnk install [group]` | 存在しないリンクを作成 |
+| `slnk uninstall [group]` | 設定とリンク先が一致するリンクだけを削除 |
+| `slnk uninstall -f [group]` | 既存の実ファイル・ディレクトリも削除 |
+
+グループ省略時は全グループを設定順に処理します。`-f`は実データを削除するため、
+通常のリンク解除には不要です。`install`は既存ファイルや別のリンクを上書きせず通知します。
+更新・置換が必要な場合は、競合したパスを確認して明示的に解決してください。
+
+`src`はリンク元、`dest`は作成するリンクです。`via`を指定すると`dest -> via -> src`の二段リンクになります。
+`src@windows`、`via@mac`、`dest@linux`のようにフィールド単位でOS別指定ができます。
+該当OSの指定がない場合、またはnull/falseの場合は共通値を使い、解決後に`src`または`dest`がなければそのエントリを対象外とします。
+
+パスには`~/`または絶対パスを推奨します。相対パスの存在確認・配置は実行時の作業ディレクトリ基準ですが、
+シンボリックリンク内の相対ターゲットはOSによってリンクの親ディレクトリから解決されます。
+ネストした配置で意図せずリンク切れになるのを避けるため、相対ターゲットは使わない方が簡単です。
+
+終了コードは成功が0、エラーやstatusの不一致が1です。
+installの既存パス競合は保持して通知するため、それだけでは失敗扱いになりません。
+複数リンクの処理はトランザクションではなく、途中で失敗しても先行処理を元に戻しません。
+
+維持する仕様として、既存の実体・リンクは上書きせず、通常のuninstallは設定と一致するリンクだけを削除します。
+ソースが消えていてもuninstallは実行できます。`-f`でもホーム・作業ディレクトリ・ルート・
+処理対象のソースを含む実体の削除は拒否します。不明なグループ、不正な設定型・空パスはエラーです。
+パス中の環境変数やコマンド置換は展開しません。WindowsではホームにUSERPROFILEを優先し、
+設定の`/c/...`形式をネイティブパスへ変換します。
+
+## 開発と配布
+
+```sh
+cargo test --locked --all-targets
+cargo fmt --all -- --check
+cargo clippy --locked --all-targets -- -D warnings
+```
+
+テストは一時ディレクトリだけを操作します。Windowsではリンク作成権限が必要で、権限不足をスキップしません。
+CIはWindows x64、Linux x64、macOS Intel/Apple Siliconで実行する設定です。
+各OSの実行結果はActionsで確認してください。ローカルで行った他OS向けの型検査は、実機テストとは区別します。
+
+### リリース手順
+
+このディレクトリを独立したリポジトリのルートとして扱います。
+`.tools/`、`target/`、`dist/`、個人用`slnk.yaml`は公開対象外です。
+
+1. Cargo.tomlのversionとCargo.lockを更新・コミットし、各OSのCI成功を確認する。
+2. そのコミットにversionと一致するタグ（例: `v0.1.0`）を付けてpushする。
+3. `Draft release`がテスト・ビルド後に作る下書きで、アーカイブ・チェックサム・説明文を確認して公開する。
+
+既存Releaseは自動上書きしません。crates.ioには公開せず、`publish = false`を維持します。
+配布対象はWindows x64/MSVC、Linux x64/glibc、macOS Intel/Apple Siliconです。
+Linux版はAlpine向けではなく、Windows/Linux ARM64は配布対象外です。
+macOSのデプロイメントターゲットは11.0ですが、最古のOSでの動作検証を保証するものではありません。
+コード署名・Apple公証は未設定です。
+
+手元で配布物を作る場合（Windows MSVCの例）:
+
+```powershell
+cargo +stable build --locked --release --target x86_64-pc-windows-msvc
+./ci/package.ps1 -Target x86_64-pc-windows-msvc -Tag v0.1.0
+```
+
+パッケージングにはPowerShellと、Unixではtarが必要です。`dist/`にアーカイブとSHA-256ファイルを生成します。
+依存クレート・Rust標準ライブラリの通知を同梱し、不足するライセンス文書があれば失敗させます。
+依存やリンカーを変更したときは、必要な配布通知も確認してください。
+
+このバージョンの対象はリンク管理です。パッケージのダウンロード・インストール機能は含みません。
+
+## ライセンス
+
+slnkは[MIT License](LICENSE)で公開します。依存クレートにはそれぞれのライセンスが適用されます。
+配布アーカイブには依存クレートのライセンス文書を`THIRD_PARTY_LICENSES.txt`として同梱します。
