@@ -98,3 +98,25 @@ tasks:
           git tag "$SLNK_RELEASE_TAG" || exit 1
         fi
         git push origin "refs/tags/$SLNK_RELEASE_TAG:refs/tags/$SLNK_RELEASE_TAG"
+
+  # 同じVERSIONで出し直すときに実行し、その後task releaseで再公開する。
+  # タグだけを削除する。既存Releaseの添付ファイルは再公開時にActionsで更新する。
+  unrelease:
+    desc: VERSIONに対応するリモート・ローカルタグを削除（再リリース準備）
+    vars:
+      RELEASE_VERSION:
+        sh: git show HEAD:VERSION
+    env:
+      SLNK_RELEASE_TAG: 'v{{trim .RELEASE_VERSION}}'
+    preconditions:
+      - sh: 'test "{{regexMatch `^[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.-]+)?(\+[A-Za-z0-9.-]+)?$` (trim .RELEASE_VERSION)}}" = true'
+        msg: VERSIONの形式が不正です。
+    cmds:
+      - |
+        remote_tag=$(git ls-remote --tags origin "refs/tags/$SLNK_RELEASE_TAG") || exit 1
+        if test -n "$remote_tag"; then
+          git push origin ":refs/tags/$SLNK_RELEASE_TAG" || exit 1
+        fi
+        if git show-ref --verify --quiet "refs/tags/$SLNK_RELEASE_TAG"; then
+          git tag -d "$SLNK_RELEASE_TAG"
+        fi
