@@ -155,3 +155,52 @@ func TestWindowsForceCanRemoveJunctionToProtectedDirectory(t *testing.T) {
 		t.Fatal("protected contents changed")
 	}
 }
+
+func TestWindowsDanglingJunctionThroughParentAlias(t *testing.T) {
+	for _, via := range []bool{false, true} {
+		root := t.TempDir()
+		real := filepath.Join(root, "RealParent")
+		must(t, os.Mkdir(real, 0755))
+		alias := filepath.Join(root, "AliasParent")
+		fallback(t, real, alias)
+		e := entry{Group: "test", Src: filepath.Join(alias, "source"), Dest: filepath.Join(root, "dest")}
+		must(t, os.Mkdir(e.Src, 0755))
+		target := e.Src
+		if via {
+			e.Via = filepath.Join(root, "via")
+			fallback(t, e.Src, e.Via)
+			target = e.Via
+		}
+		fallback(t, target, e.Dest)
+		must(t, os.Remove(e.Src))
+		execTest(t, []entry{e}, uninstall, false, root)
+		missing(t, e.Dest)
+		if via {
+			missing(t, e.Via)
+		}
+	}
+}
+
+func TestWindowsDanglingJunctionWithShortParent(t *testing.T) {
+	root := t.TempDir()
+	parent := filepath.Join(root, "Long directory name for short path test")
+	must(t, os.Mkdir(parent, 0755))
+	name, err := windows.UTF16PtrFromString(parent)
+	must(t, err)
+	buf := make([]uint16, 32768)
+	n, err := windows.GetShortPathName(name, &buf[0], uint32(len(buf)))
+	must(t, err)
+	if n == 0 || n >= uint32(len(buf)) {
+		t.Fatal("invalid short path length")
+	}
+	short := windows.UTF16ToString(buf[:n])
+	if !strings.Contains(short, "~") {
+		t.Skip("volume does not generate DOS short names; parent alias is covered separately")
+	}
+	e := entry{Group: "test", Src: filepath.Join(short, "source"), Dest: filepath.Join(root, "dest")}
+	must(t, os.Mkdir(e.Src, 0755))
+	fallback(t, e.Src, e.Dest)
+	must(t, os.Remove(e.Src))
+	execTest(t, []entry{e}, uninstall, false, root)
+	missing(t, e.Dest)
+}

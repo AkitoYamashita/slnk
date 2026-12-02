@@ -47,6 +47,32 @@ func isJunction(path string) bool {
 	err = windows.DeviceIoControl(h, windows.FSCTL_GET_REPARSE_POINT, nil, 0, &buf[0], uint32(len(buf)), &returned, nil)
 	return err == nil && returned >= 8 && binary.LittleEndian.Uint32(buf) == windows.IO_REPARSE_TAG_MOUNT_POINT
 }
+
+// リンク先が消えていても、残っている親の短縮名・別名は正規化する。
+// via自体がリンク切れなら、その保存先をたどって比較する。
+func junctionTarget(path string, depth int) string {
+	path, err := filepath.Abs(path)
+	if err != nil {
+		return comparable(path)
+	}
+	if depth > 64 {
+		return comparable(path)
+	}
+	if resolved, err := filepath.EvalSymlinks(path); err == nil {
+		return comparable(resolved)
+	}
+	if target, err := os.Readlink(path); err == nil {
+		if !filepath.IsAbs(target) {
+			target = filepath.Join(filepath.Dir(path), target)
+		}
+		return junctionTarget(target, depth+1)
+	}
+	parent := filepath.Dir(path)
+	if parent == path {
+		return comparable(path)
+	}
+	return filepath.Join(junctionTarget(parent, depth+1), filepath.Base(path))
+}
 func matchesLink(link, target string) bool {
 	m, err := os.Lstat(link)
 	if err != nil {
@@ -57,11 +83,8 @@ func matchesLink(link, target string) bool {
 		if err != nil {
 			return false
 		}
-		cwd, err := os.Getwd()
-		if err != nil {
-			return false
-		}
-		return comparable(actual) == comparable(resolvedOrAbsolute(target, cwd))
+		return junctionTarget(actual, 0) == junctionTarget(target, 0)
+
 	}
 	if m.Mode().IsRegular() {
 		a, err := filepath.EvalSymlinks(link)
@@ -115,15 +138,7 @@ func windowsLinkResult(target, link string, err error) error {
 
 // Cランタイムや外部コマンドを使わず、NTFSのマウントポイントを作る。
 func createJunction(target, link string) (err error) {
-	target, err = filepath.EvalSymlinks(target)
-	if err != nil {
-		return err
-	}
-	target, err = filepath.Abs(target)
-	if err != nil {
-		return err
-	}
-	target = comparable(target)
+	target = junctionTarget(target, 0)
 	if strings.HasPrefix(target, `\\`) {
 		return fmt.Errorf("junction target must be local: %s", target)
 	}

@@ -96,9 +96,10 @@ if bash "$root/setup_slnk.sh" "$tmp/windows fail"; then
 else
     [[ $? -eq 23 ]]
 fi
+export PS_TEST_EXIT=0
 mkdir -p "$tmp/windows bin"
 echo existing > "$tmp/windows bin/slnk.exe"
 bash "$root/setup_slnk.sh" "$tmp/windows bin"
-[[ $(wc -l < "$tmp/windows-calls") -eq 2 ]]
+[[ $(wc -l < "$tmp/windows-calls") -eq 3 ]]
 [[ $(cat "$tmp/windows bin/slnk.exe") == existing ]]
 echo '[ok] Git Bash delegation tests'

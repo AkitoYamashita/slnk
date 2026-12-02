@@ -4,6 +4,22 @@ $setup = Join-Path (Split-Path -Parent $PSScriptRoot) 'setup_slnk.ps1'
 # テスト用アーカイブの版もVERSIONから取得する。実際のReleaseへの通信はしない。
 $fixtureVersion = [IO.File]::ReadAllText((Join-Path (Split-Path -Parent $PSScriptRoot) 'VERSION')).Trim()
 $temp = Join-Path ([IO.Path]::GetTempPath()) ('slnk-setup-test-' + [guid]::NewGuid().ToString('N'))
+# 永続PATHの読み書きを模擬関数へ差し替え、実レジストリには一切書き込まない。
+$setupText = [IO.File]::ReadAllText($setup)
+$getPath = "[Environment]::GetEnvironmentVariable('Path', 'User')"
+$setPath = "[Environment]::SetEnvironmentVariable('Path', `$updated, 'User')"
+if (-not $setupText.Contains($getPath) -or -not $setupText.Contains($setPath)) { throw 'PATH mock target changed' }
+$setupText = $setupText.Replace($getPath, '(Get-TestUserPath)').Replace($setPath, 'Set-TestUserPath $updated')
+if ($setupText.Contains('[Environment]::SetEnvironmentVariable')) { throw 'Unmocked environment write' }
+$setupScript = [scriptblock]::Create($setupText)
+$oldProcessPath = $env:Path
+$global:SlnkSetupTestUserPath = 'C:\keep'
+$global:SlnkSetupTestPathWrites = 0
+$global:SlnkSetupTestPrompts = 0
+$global:SlnkSetupTestAnswer = ''
+function Get-TestUserPath { return $global:SlnkSetupTestUserPath }
+function Set-TestUserPath($Value) { $global:SlnkSetupTestUserPath = $Value; $global:SlnkSetupTestPathWrites++ }
+function Read-Host { param($Prompt) $global:SlnkSetupTestPrompts++; return $global:SlnkSetupTestAnswer }
 $oldArch = $env:PROCESSOR_ARCHITECTURE
 $oldArch64 = $env:PROCESSOR_ARCHITEW6432
 $env:PROCESSOR_ARCHITECTURE = 'AMD64'
@@ -22,7 +38,7 @@ function Get-Command {
 function Invoke-RestMethod {
     param($Uri)
     if ($Uri -eq 'https://raw.githubusercontent.com/AkitoYamashita/slnk/main/setup_slnk.ps1') {
-        return [IO.File]::ReadAllText($setup)
+        return $setupText
     }
     return @{ tag_name = "v$fixtureVersion" }
 }
@@ -44,18 +60,36 @@ try {
     & ([scriptblock]::Create((Invoke-RestMethod 'https://raw.githubusercontent.com/AkitoYamashita/slnk/main/setup_slnk.ps1'))) -InstallDir "$temp/output"
     if ([IO.File]::ReadAllText("$temp/output/slnk.exe") -ne 'fixture') { throw 'Install failed' }
     if (@(Get-ChildItem -LiteralPath "$temp/output" -Force).Count -ne 1) { throw 'Expected only the binary in installation directory' }
-    & $setup -InstallDir "$temp/output"
+    & $setupScript -InstallDir "$temp/output"
     if ($global:SlnkSetupTestDownloads -ne 2) { throw 'Existing file triggered download' }
     $global:SlnkSetupTestOnPath = $true
-    & $setup -InstallDir "$temp/path-skip"
+    & $setupScript -InstallDir "$temp/path-skip"
     if ($global:SlnkSetupTestDownloads -ne 2) { throw 'PATH command triggered download' }
     $global:SlnkSetupTestOnPath = $false
     $global:SlnkSetupTestBadHash = $true
     $failed = $false
-    try { & $setup -InstallDir "$temp/bad" -Version $fixtureVersion } catch { $failed = $_ -match 'SHA-256 mismatch' }
+    try { & $setupScript -InstallDir "$temp/bad" -Version $fixtureVersion } catch { $failed = $_ -match 'SHA-256 mismatch' }
     if (-not $failed -or (Test-Path "$temp/bad/slnk.exe")) { throw 'Bad checksum was not rejected' }
-    Write-Output '[ok] PowerShell installer tests'
+    if ($global:SlnkSetupTestPathWrites -ne 0 -or $env:Path -cne $oldProcessPath) { throw 'Declined PATH modification was applied' }
+    $global:SlnkSetupTestBadHash = $false
+    $global:SlnkSetupTestAnswer = 'y'
+    & $setupScript -InstallDir "$temp/output"
+    $directory = [IO.Path]::GetFullPath("$temp/output")
+    if ($global:SlnkSetupTestPathWrites -ne 1 -or $global:SlnkSetupTestUserPath -cne "C:\keep;$directory") { throw 'User PATH addition failed' }
+    if (-not ($env:Path -split ';' | Where-Object { $_ -ieq $directory })) { throw 'Current process PATH was not updated' }
+    $prompts = $global:SlnkSetupTestPrompts
+    # 表記違いでも再確認・重複追加しない。
+    $global:SlnkSetupTestUserPath = 'C:\keep;"' + $directory.ToUpperInvariant().Replace('\','/') + '/"'
+    & $setupScript -InstallDir "$temp/output"
+    if ($global:SlnkSetupTestPathWrites -ne 1 -or $global:SlnkSetupTestPrompts -ne $prompts) { throw 'PATH addition was not idempotent' }
+    $global:SlnkSetupTestUserPath = 'C:\keep'
+    & $setupScript -InstallDir "$temp/output" -AddToPath No
+    if ($global:SlnkSetupTestPathWrites -ne 1 -or $global:SlnkSetupTestPrompts -ne $prompts) { throw 'No mode prompted or wrote PATH' }
+    & $setupScript -InstallDir "$temp/output" -AddToPath Yes
+    if ($global:SlnkSetupTestPathWrites -ne 2 -or $global:SlnkSetupTestPrompts -ne $prompts) { throw 'Yes mode did not bypass prompt' }
+    Write-Output '[ok] PowerShell installer and PATH tests'
 } finally {
+    $env:Path = $oldProcessPath
     $env:PROCESSOR_ARCHITECTURE = $oldArch
     $env:PROCESSOR_ARCHITEW6432 = $oldArch64
     $resolved = [IO.Path]::GetFullPath($temp)

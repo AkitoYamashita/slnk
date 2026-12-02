@@ -17,7 +17,7 @@ go build .
 生成物はWindowsで`slnk.exe`、macOS/Linuxで`slnk`です。
 完成したバイナリの実行にはGoのインストールは不要です。
 
-バイナリは任意のディレクトリに置けます。PATH登録は任意で、自動変更はしません。
+バイナリは任意のディレクトリに置けます。PATH登録は任意です。WindowsのセットアップではユーザーPATHへの追加を確認します。
 既に同名のコマンドがある場合はフルパスで呼び分けてください。
 
 ```powershell
@@ -39,7 +39,7 @@ slnkは自動昇格やレジストリ変更を行いません。WSLではLinux�
 
 公開済みReleaseからバイナリを取得します。配置先の既定値は`~/bin`です。
 既存の配置先またはPATH上に`slnk`があれば、バージョン確認や上書きをせずSKIPします。
-別製品の同名コマンドもSKIP対象になります。PATH変更・権限昇格・開発者モード変更はしません。
+別製品の同名コマンドもSKIP対象になります。Windowsでは配置先をユーザーPATHへ追加するか`y/N`で確認します。権限昇格・開発者モード変更はしません。
 
 クローンや手元のスクリプトは不要です。mainブランチのセットアップスクリプトを取得・実行し、最新の公開Releaseのバイナリを配置します。
 
@@ -50,6 +50,13 @@ Windows（PowerShell）:
 # 配置先を明示する場合（バージョン省略で最新Release）
 & ([scriptblock]::Create((Invoke-RestMethod 'https://raw.githubusercontent.com/AkitoYamashita/slnk/main/setup_slnk.ps1'))) -InstallDir "$HOME\tools\bin"
 ```
+
+WindowsのPATH追加は`y`/`yes`で承認、Enterや`n`で見送ります。既定の対象は`~/bin`で、配置先を指定した場合はそのディレクトリです。
+バイナリ導入がSKIPでもPATH確認は行います。別の場所の`slnk`がPATH上に見つかった場合は、その実行ファイルのディレクトリを対象にします。
+ユーザーPATHに登録済みなら再確認・重複追加はしません。承認後は実行中のPowerShellにも反映します。
+他のターミナル・VSCode、呼び出し元のGit Bashなどには再起動が必要です。
+非対話実行にはPowerShell版の`-AddToPath Yes`（追加）または`-AddToPath No`（変更なし）を指定できます。
+macOS/LinuxのセットアップはPATHを変更しません。
 
 Linux / macOS / WindowsのGit Bash:
 
