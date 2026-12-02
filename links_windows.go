@@ -177,3 +177,44 @@ func createJunction(target, link string) (err error) {
 	var returned uint32
 	return windows.DeviceIoControl(h, windows.FSCTL_SET_REPARSE_POINT, &buf[0], uint32(len(buf)), nil, 0, &returned, nil)
 }
+
+// 作成時の想定ではなく、実際のリンク種別を表示する。
+func linkLabel(path string) string {
+	m, err := os.Lstat(path)
+	if err != nil {
+		return ""
+	}
+	if isJunction(path) {
+		return "🔀 Junction"
+	}
+	if m.Mode()&os.ModeSymlink != 0 {
+		return "🔗 SymbolicLink"
+	}
+	if m.Mode().IsRegular() {
+		h, err := openReparse(path, 0)
+		if err != nil {
+			return ""
+		}
+		defer windows.CloseHandle(h)
+		var info windows.ByHandleFileInformation
+		if windows.GetFileInformationByHandle(h, &info) == nil && info.NumberOfLinks > 1 {
+			return "📎 HardLink"
+		}
+	}
+	return ""
+}
+
+func symlinkPrivilegeUnavailable() bool { return probeSymlinkPrivilege(os.Symlink) }
+
+// 実際の作成可否を一時領域で確認する。設定されたリンクには触れない。
+// ACLやファイルシステムのエラーは、開発者モード不足とは断定しない。
+func probeSymlinkPrivilege(create func(string, string) error) bool {
+	dir, err := os.MkdirTemp("", "slnk-privilege-")
+	if err != nil {
+		return false
+	}
+	defer os.Remove(dir)
+	link := filepath.Join(dir, "probe")
+	defer os.Remove(link)
+	return errors.Is(create(dir, link), windows.ERROR_PRIVILEGE_NOT_HELD)
+}

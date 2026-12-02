@@ -17,7 +17,7 @@ go build .
 生成物はWindowsで`slnk.exe`、macOS/Linuxで`slnk`です。
 完成したバイナリの実行にはGoのインストールは不要です。
 
-バイナリは任意のディレクトリに置けます。PATH登録は任意です。WindowsのセットアップではユーザーPATHへの追加を確認します。
+バイナリを配置したディレクトリで実行します。PATH登録は不要です。
 既に同名のコマンドがある場合はフルパスで呼び分けてください。
 
 ```powershell
@@ -37,46 +37,36 @@ slnkは自動昇格やレジストリ変更を行いません。WSLではLinux�
 
 ### セットアップスクリプト
 
-公開済みReleaseからバイナリを取得します。配置先の既定値は`~/bin`です。
-既存の配置先またはPATH上に`slnk`があれば、バージョン確認や上書きをせずSKIPします。
-別製品の同名コマンドもSKIP対象になります。Windowsでは配置先をユーザーPATHへ追加するか`y/N`で確認します。権限昇格・開発者モード変更はしません。
-
-クローンや手元のスクリプトは不要です。mainブランチのセットアップスクリプトを取得・実行し、最新の公開Releaseのバイナリを配置します。
+配置したいディレクトリに移動して実行してください。最新の公開Releaseから、カレントディレクトリへバイナリだけを配置します。
+同じ場所に`slnk.exe`（Windows）または`slnk`（macOS/Linux）があれば、上書きせずSKIPします。
+PATHの変更・権限昇格・開発者モード変更はしません。別の場所のバイナリは判定対象にしません。
 
 Windows（PowerShell）:
 
 ```powershell
 & ([scriptblock]::Create((Invoke-RestMethod 'https://raw.githubusercontent.com/AkitoYamashita/slnk/main/setup_slnk.ps1').TrimStart([char]0xFEFF)))
-# 配置先を明示する場合（バージョン省略で最新Release）
-& ([scriptblock]::Create((Invoke-RestMethod 'https://raw.githubusercontent.com/AkitoYamashita/slnk/main/setup_slnk.ps1').TrimStart([char]0xFEFF))) -InstallDir "$HOME\tools\bin"
+.\slnk.exe
 ```
-
-WindowsのPATH追加は`y`/`yes`で承認、Enterや`n`で見送ります。既定の対象は`~/bin`で、配置先を指定した場合はそのディレクトリです。
-バイナリ導入がSKIPでもPATH確認は行います。別の場所の`slnk`がPATH上に見つかった場合は、その実行ファイルのディレクトリを対象にします。
-ユーザーPATHに登録済みなら再確認・重複追加はしません。承認後は実行中のPowerShellにも反映します。
-他のターミナル・VSCode、呼び出し元のGit Bashなどには再起動が必要です。
-非対話実行にはPowerShell版の`-AddToPath Yes`（追加）または`-AddToPath No`（変更なし）を指定できます。
-macOS/LinuxのセットアップはPATHを変更しません。
 
 Linux / macOS / WindowsのGit Bash:
 
 ```sh
-bash -c 'set -e; script=$(curl -fsSL https://raw.githubusercontent.com/AkitoYamashita/slnk/main/setup_slnk.sh); bash -c "$script" -- "$@"' --
-# 配置先を明示する場合（バージョン省略で最新Release）
-bash -c 'set -e; script=$(curl -fsSL https://raw.githubusercontent.com/AkitoYamashita/slnk/main/setup_slnk.sh); bash -c "$script" -- "$@"' -- "$HOME/tools/bin"
+bash -c 'set -e; script=$(curl -fsSL https://raw.githubusercontent.com/AkitoYamashita/slnk/main/setup_slnk.sh); bash -c "$script"'
+./slnk
 ```
 
-取得に失敗した場合はスクリプトを実行しません。URLの`main`はスクリプトの取得元で、バイナリはReleaseから取得します。
-ローカルに保存したスクリプトも、従来通り `.\setup_slnk.ps1` / `bash setup_slnk.sh` で実行できます。
+同じディレクトリに自分の`slnk.yaml`を用意してください。実行時もカレントディレクトリの設定を読み込みます。
+Git BashではWindows版の`slnk.exe`を使います（`./slnk.exe`でも実行できます）。
 
-ダウンロード元を変更する場合はPowerShellの`-Repository owner/repository`、shの第3引数で指定します。
-初回Releaseが未公開、または対応するアーカイブがない場合は失敗し、ソースビルドには切り替えません。
-対応はWindows x64、Linux x64、macOS Intel/Apple Siliconです。
+クローンや手元のスクリプトは不要です。mainブランチのスクリプトを取得し、バイナリは公開済みReleaseから取得します。
+ローカルのスクリプトも `.\setup_slnk.ps1` / `bash setup_slnk.sh` で実行できます。配置先はスクリプトの所在地ではなく、呼び出したカレントディレクトリです。
+バージョン指定はPowerShellの`-Version`、shの第1引数で行います（省略時は`latest`）。
+取得元の指定はPowerShellの`-Repository owner/repository`、shの第2引数です。
+
+対応はWindows x64、Linux x64、macOS Intel/Apple Siliconです。Releaseや対応アーカイブがない場合は失敗します。
 Unix版はBash・curl・tarと、sha256sumまたはshasumを使用します。
-WindowsのGit Bashからも`bash setup_slnk.sh`で実行できます。配置先をWindows形式へ変換してPowerShell版へ渡し、Windows用の`slnk.exe`だけを配置します。
-
-アーカイブとSHA-256ファイルは同じGitHub Releaseから取得して照合します。
-配置先にはバイナリだけを置きます。ライセンス文書は配布アーカイブに同梱されています。
+Git BashではPowerShell版に処理を渡します。
+アーカイブとSHA-256ファイルを同じReleaseから取得して照合します。ライセンス文書はアーカイブに同梱されています。
 
 ### Windowsの代替リンクの制約
 
@@ -100,12 +90,12 @@ dotfiles:
     dest: ~/.gitconfig
 ```
 
-以下はslnkをPATHから呼べる場合の例です。PowerShellでは必要に応じて`slnk`を`.\slnk.exe`に置き換えてください。
+以下はバイナリのあるディレクトリから呼ぶ例です。PowerShellでは`./slnk`を`.\slnk.exe`に置き換えてください。
 
 ```sh
-slnk --config ./my-slnk.yaml status
-slnk --config ./my-slnk.yaml install dotfiles
-slnk --config ./my-slnk.yaml uninstall dotfiles
+./slnk --config ./my-slnk.yaml status
+./slnk --config ./my-slnk.yaml install dotfiles
+./slnk --config ./my-slnk.yaml uninstall dotfiles
 ```
 
 | コマンド | 動作 |

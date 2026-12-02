@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"os"
 	"path/filepath"
 	"strings"
 )
@@ -40,3 +41,32 @@ const banner = `
   ___) | |___| |\  | . \   | |_| | . \
  |____/|_____|_| \_|_|\_\   \___/|_|\_\
 `
+
+// statusでは各パスの実体をアイコンで示す。リンク先はたどらない。
+func (d display) statusPath(path string, code int) string {
+	icon := ""
+	switch linkLabel(path) {
+	case "🔗 SymbolicLink":
+		icon = "🔗"
+	case "📎 HardLink":
+		icon = "📎"
+	case "🔀 Junction":
+		icon = "🔀"
+	default:
+		if m, err := os.Lstat(path); err == nil {
+			if m.IsDir() {
+				icon = "📁"
+			} else if m.Mode().IsRegular() {
+				icon = "📄"
+			}
+		}
+	}
+	return icon + d.path(path, code)
+}
+func (d display) statusChain(e entry) string {
+	result := d.group(e.Group) + " " + d.statusPath(e.Dest, 36)
+	if e.Via != "" {
+		result += " -> " + d.statusPath(e.Via, 35)
+	}
+	return result + " -> " + d.statusPath(e.Src, 31)
+}

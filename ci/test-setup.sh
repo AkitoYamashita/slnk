@@ -46,19 +46,20 @@ esac
 MOCK
 chmod +x "$tmp/mock/"*
 export PATH="$tmp/mock:/usr/bin:/bin"
-bash -c 'set -e; script=$(curl -fsSL https://raw.githubusercontent.com/AkitoYamashita/slnk/main/setup_slnk.sh); bash -c "$script" -- "$@"' -- "$tmp/output"
-cmp "$bundle/slnk" "$tmp/output/slnk"
-[[ -x "$tmp/output/slnk" ]]
-[[ $(find "$tmp/output" -mindepth 1 -maxdepth 1 | wc -l) -eq 1 ]]
-bash "$root/setup_slnk.sh" "$tmp/output"
-[[ $(wc -l < "$tmp/calls") -eq 3 ]]
+# PATHに別のslnkがあってもカレントディレクトリへ配置する。
 printf '#!/usr/bin/env bash\nexit 0\n' > "$tmp/mock/slnk"
 chmod +x "$tmp/mock/slnk"
-bash "$root/setup_slnk.sh" "$tmp/path-skip"
+mkdir -p "$tmp/output space" "$tmp/bad" "$tmp/windows bin"
+cd "$tmp/output space"
+bash -c 'set -e; script=$(curl -fsSL https://raw.githubusercontent.com/AkitoYamashita/slnk/main/setup_slnk.sh); bash -c "$script" -- "$@"' --
+cmp "$bundle/slnk" "$tmp/output space/slnk"
+[[ -x "$tmp/output space/slnk" ]]
+[[ $(find "$tmp/output space" -mindepth 1 -maxdepth 1 | wc -l) -eq 1 ]]
+bash "$root/setup_slnk.sh"
 [[ $(wc -l < "$tmp/calls") -eq 3 ]]
-rm "$tmp/mock/slnk"
 export BAD_HASH=1
-if bash "$root/setup_slnk.sh" "$tmp/bad" "$FIXTURE_VERSION"; then echo 'Bad checksum accepted' >&2; exit 1; fi
+cd "$tmp/bad"
+if bash "$root/setup_slnk.sh" "$FIXTURE_VERSION"; then echo 'Bad checksum accepted' >&2; exit 1; fi
 [[ ! -e "$tmp/bad/slnk" ]]
 echo '[ok] Bash installer tests'
 
@@ -82,24 +83,21 @@ MOCK
 cygpath() { printf 'C:/converted%s\n' "$2"; }
 powershell.exe() {
     printf '%s\n' "$@" > "$FIXTURE/powershell-args"
+    pwd > "$FIXTURE/powershell-cwd"
     return "${PS_TEST_EXIT:-0}"
 }
 export -f cygpath powershell.exe
-bash "$root/setup_slnk.sh" "$tmp/windows bin" "$FIXTURE_VERSION"
+cd "$tmp/windows bin"
+bash "$root/setup_slnk.sh" "$FIXTURE_VERSION"
 [[ $(sed -n '4p' "$tmp/powershell-args") == '-File' ]]
-[[ $(sed -n '7p' "$tmp/powershell-args") == "C:/converted$tmp/windows bin" ]]
-[[ $(sed -n '9p' "$tmp/powershell-args") == "$FIXTURE_VERSION" ]]
-[[ $(sed -n '11p' "$tmp/powershell-args") == 'AkitoYamashita/slnk' ]]
+[[ $(sed -n '6p' "$tmp/powershell-args") == '-Version' ]]
+[[ $(sed -n '7p' "$tmp/powershell-args") == "$FIXTURE_VERSION" ]]
+[[ $(sed -n '9p' "$tmp/powershell-args") == 'AkitoYamashita/slnk' ]]
+[[ $(cat "$tmp/powershell-cwd") == "$PWD" ]]
 export PS_TEST_EXIT=23
-if bash "$root/setup_slnk.sh" "$tmp/windows fail"; then
+if bash "$root/setup_slnk.sh"; then
     echo 'PowerShell failure was ignored' >&2; exit 1
 else
     [[ $? -eq 23 ]]
 fi
-export PS_TEST_EXIT=0
-mkdir -p "$tmp/windows bin"
-echo existing > "$tmp/windows bin/slnk.exe"
-bash "$root/setup_slnk.sh" "$tmp/windows bin"
-[[ $(wc -l < "$tmp/windows-calls") -eq 3 ]]
-[[ $(cat "$tmp/windows bin/slnk.exe") == existing ]]
 echo '[ok] Git Bash delegation tests'

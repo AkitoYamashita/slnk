@@ -204,3 +204,63 @@ func TestWindowsDanglingJunctionWithShortParent(t *testing.T) {
 	execTest(t, []entry{e}, uninstall, false, root)
 	missing(t, e.Dest)
 }
+
+func TestWindowsLinkLabels(t *testing.T) {
+	dir := t.TempDir()
+	source := filepath.Join(dir, "source")
+	write(t, source, "data")
+	hard := filepath.Join(dir, "hard")
+	must(t, os.Link(source, hard))
+	if got := linkLabel(hard); got != "📎 HardLink" {
+		t.Fatal(got)
+	}
+	folder := filepath.Join(dir, "folder")
+	must(t, os.Mkdir(folder, 0755))
+	junction := filepath.Join(dir, "junction")
+	must(t, createJunction(folder, junction))
+	if got := linkLabel(junction); got != "🔀 Junction" {
+		t.Fatal(got)
+	}
+	if got := linkLabel(folder); got != "" {
+		t.Fatal(got)
+	}
+	plain := filepath.Join(dir, "plain")
+	write(t, plain, "data")
+	if got := linkLabel(plain); got != "" {
+		t.Fatal(got)
+	}
+	// viaとdestで種類が違う場合も、それぞれ実態を表示する。
+	labels := (display{home: dir}).statusChain(entry{Group: "test", Dest: hard, Via: junction, Src: folder})
+	if !strings.Contains(labels, "📎~/hard -> 🔀~/junction -> 📁~/folder") {
+		t.Fatal(labels)
+	}
+	sym := filepath.Join(dir, "symbolic")
+	if err := os.Symlink(source, sym); err != nil {
+		t.Logf("symlink creation unavailable: %v", err)
+	} else if got := linkLabel(sym); got != "🔗 SymbolicLink" {
+		t.Fatal(got)
+	}
+}
+
+func TestWindowsPrivilegeProbe(t *testing.T) {
+	for _, tc := range []struct {
+		err  error
+		want bool
+	}{
+		{nil, false}, {windows.ERROR_PRIVILEGE_NOT_HELD, true}, {windows.ERROR_ACCESS_DENIED, false},
+	} {
+		var probeDir string
+		got := probeSymlinkPrivilege(func(target, link string) error {
+			probeDir = target
+			// 成功時にできたエントリも片付けることを確認する。
+			if tc.err == nil {
+				write(t, link, "probe")
+			}
+			return tc.err
+		})
+		if got != tc.want {
+			t.Fatalf("error %v: got %v", tc.err, got)
+		}
+		missing(t, probeDir)
+	}
+}

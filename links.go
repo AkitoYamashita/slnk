@@ -125,8 +125,16 @@ func execute(entries []entry, a action, force bool, home, cwd string, out io.Wri
 	view := display{home, color}
 	healthy := true
 	log := func(s string) error { _, err := fmt.Fprintln(out, s); return err }
+	if (a == install || a == status) && symlinkPrivilegeUnavailable() {
+		if err := log("⚠️  シンボリックリンクを作成する権限がありません。Windowsの開発者モードなどを確認してください。"); err != nil {
+			return false, err
+		}
+	}
 	for _, e := range entries {
 		group, src, dest, chain := view.group(e.Group), view.path(e.Src, 31), view.path(e.Dest, 36), view.chain(e)
+		if a == status {
+			src, dest, chain = view.statusPath(e.Src, 31), view.statusPath(e.Dest, 36), view.statusChain(e)
+		}
 		if a != uninstall {
 			if _, err := os.Stat(e.Src); err != nil {
 				if os.IsNotExist(err) {
@@ -172,6 +180,7 @@ func execute(entries []entry, a action, force bool, home, cwd string, out io.Wri
 				if e2 != nil {
 					return false, e2
 				}
+
 				if result == "exists" {
 					if err := log("⚠️  Exists    " + group + " " + view.path(e.Via, 35) + " (manual resolve needed)"); err != nil {
 						return false, err
@@ -182,11 +191,12 @@ func execute(entries []entry, a action, force bool, home, cwd string, out io.Wri
 			if e2 != nil {
 				return false, e2
 			}
+
 			switch result {
 			case "linked":
-				err = log("🔗 Linked    " + chain)
+				err = log("🔗 Linked    " + view.chain(e))
 			case "skip":
-				err = log("⏭️  Skip      " + chain + " (already linked)")
+				err = log("⏭️  Skip      " + view.chain(e) + " (already linked)")
 			case "exists":
 				err = log("⚠️  Exists    " + group + " " + dest + " (manual resolve needed)")
 			}

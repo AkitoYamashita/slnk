@@ -1,17 +1,15 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# 配置先の既定値は ~/bin。例: bash setup_slnk.sh "$HOME/tools/bin" latest
-
-install_dir="${1:-$HOME/bin}"
-version="${2:-latest}"
-repository="${3:-AkitoYamashita/slnk}"
-[[ $# -le 3 ]] || { echo 'Usage: setup_slnk.sh [directory] [version|latest] [owner/repository]' >&2; exit 1; }
-# Git Bash/MSYS/CygwinではWindows版へ渡す。配置先をWindows形式に変換する。
+# 実行したカレントディレクトリに配置する。既存ファイルは上書きしない。
+version="${1:-latest}"
+repository="${2:-AkitoYamashita/slnk}"
+[[ $# -le 2 ]] || { echo 'Usage: setup_slnk.sh [version|latest] [owner/repository]' >&2; exit 1; }
+# Git Bash/MSYS/Cygwinではカレントディレクトリを引き継いでWindows版へ渡す。
 case "$(uname -s)" in
     MINGW*|MSYS*|CYGWIN*)
         [[ "$repository" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || { echo 'Invalid repository' >&2; exit 1; }
-        # 既存バイナリの判定もPowerShellに任せ、PATH追加の確認まで進める。
+        # 既存ファイルの判定もPowerShellに任せる。
         for tool in curl cygpath powershell.exe; do
             command -v "$tool" >/dev/null || { printf '%s is required\n' "$tool" >&2; exit 1; }
         done
@@ -21,17 +19,13 @@ case "$(uname -s)" in
             "https://raw.githubusercontent.com/$repository/main/setup_slnk.ps1" -o "$tmp/setup_slnk.ps1"
         MSYS2_ARG_CONV_EXCL='*' powershell.exe -NoProfile -ExecutionPolicy Bypass \
             -File "$(cygpath -aw "$tmp/setup_slnk.ps1")" \
-            -InstallDir "$(cygpath -aw "$install_dir")" -Version "$version" -Repository "$repository"
+            -Version "$version" -Repository "$repository"
         exit $?
         ;;
 esac
-destination="$install_dir/slnk"
+destination="$PWD/slnk"
 if [[ -e "$destination" || -L "$destination" ]]; then
     printf '[SKIP] already exists: %s\n' "$destination"
-    exit 0
-fi
-if command -v slnk >/dev/null 2>&1; then
-    printf '[SKIP] already on PATH: %s\n' "$(command -v slnk)"
     exit 0
 fi
 [[ "$repository" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || { echo 'Invalid repository' >&2; exit 1; }
@@ -67,7 +61,6 @@ fi
 tar -xzf "$tmp/$archive" -C "$tmp"
 bundle="$tmp/$name"
 [[ -f "$bundle/slnk" && ! -L "$bundle/slnk" ]] || { echo 'Release binary is missing' >&2; exit 1; }
-mkdir -p -- "$install_dir"
 if [[ -e "$destination" || -L "$destination" ]]; then
     printf '[SKIP] already exists: %s\n' "$destination"
     exit 0
@@ -76,4 +69,3 @@ fi
 (set -o noclobber; cat "$bundle/slnk" > "$destination")
 chmod 755 "$destination"
 printf '[ok] installed: %s\n' "$destination"
-echo '[info] Add the installation directory to PATH if needed; PATH was not modified.'
