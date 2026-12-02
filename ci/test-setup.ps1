@@ -17,7 +17,13 @@ function Get-Command {
     }
     Microsoft.PowerShell.Core\Get-Command @PSBoundParameters
 }
-function Invoke-RestMethod { param($Uri) return @{ tag_name = 'v0.1.0' } }
+function Invoke-RestMethod {
+    param($Uri)
+    if ($Uri -eq 'https://raw.githubusercontent.com/AkitoYamashita/slnk/main/setup_slnk.ps1') {
+        return [IO.File]::ReadAllText($setup)
+    }
+    return @{ tag_name = 'v0.1.0' }
+}
 function Invoke-WebRequest {
     param([switch]$UseBasicParsing, $Uri, $OutFile)
     $global:SlnkSetupTestDownloads++
@@ -33,7 +39,7 @@ try {
         [IO.File]::WriteAllText("$bundle/$name", 'fixture')
     }
     Compress-Archive $bundle "$temp/source.zip"
-    & $setup -InstallDir "$temp/output"
+    & ([scriptblock]::Create((Invoke-RestMethod 'https://raw.githubusercontent.com/AkitoYamashita/slnk/main/setup_slnk.ps1'))) -InstallDir "$temp/output"
     if ([IO.File]::ReadAllText("$temp/output/slnk.exe") -ne 'fixture') { throw 'Install failed' }
     if (@(Get-ChildItem -LiteralPath "$temp/output" -Force).Count -ne 1) { throw 'Expected only the binary in installation directory' }
     & $setup -InstallDir "$temp/output"

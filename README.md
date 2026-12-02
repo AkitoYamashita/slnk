@@ -32,7 +32,7 @@ Windowsの通常のRust MSVC環境ではVisual Studio Build ToolsのC++ビルド
 # Git BashではWindows版を ./slnk.exe としても呼べる
 ```
 
-Windowsのシンボリックリンク作成には、開発者モードまたはリンク作成権限が必要です。
+Windowsではまずシンボリックリンクを試し、権限不足（エラー1314）の場合だけ、ディレクトリはジャンクション、ファイルはハードリンクへ自動で切り替えます。
 slnkは自動昇格やレジストリ変更を行いません。WSLではLinux版を使用します。
 
 
@@ -42,24 +42,27 @@ slnkは自動昇格やレジストリ変更を行いません。WSLではLinux�
 既存の配置先またはPATH上に`slnk`があれば、バージョン確認や上書きをせずSKIPします。
 別製品の同名コマンドもSKIP対象になります。PATH変更・権限昇格・開発者モード変更はしません。
 
-Windows（リポジトリをクローン済みの場合）:
+クローンや手元のスクリプトは不要です。mainブランチのセットアップスクリプトを取得・実行し、最新の公開Releaseのバイナリを配置します。
+
+Windows（PowerShell）:
 
 ```powershell
-.\setup_slnk.ps1
+& ([scriptblock]::Create((Invoke-RestMethod 'https://raw.githubusercontent.com/AkitoYamashita/slnk/main/setup_slnk.ps1')))
 # 配置先・バージョンを明示する場合
-.\setup_slnk.ps1 -InstallDir "$HOME\tools\bin" -Version 0.1.0
+& ([scriptblock]::Create((Invoke-RestMethod 'https://raw.githubusercontent.com/AkitoYamashita/slnk/main/setup_slnk.ps1'))) -InstallDir "$HOME\tools\bin" -Version 0.2.0
 ```
 
-Linux / macOS（初回Release公開後）:
+Linux / macOS / WindowsのGit Bash:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/AkitoYamashita/slnk/v0.1.0/setup_slnk.sh | bash -s --
+bash -c 'set -e; script=$(curl -fsSL https://raw.githubusercontent.com/AkitoYamashita/slnk/main/setup_slnk.sh); bash -c "$script" -- "$@"' --
 # 配置先・バージョンを明示する場合
-curl -fsSL https://raw.githubusercontent.com/AkitoYamashita/slnk/v0.1.0/setup_slnk.sh | bash -s -- "$HOME/tools/bin" 0.1.0
+bash -c 'set -e; script=$(curl -fsSL https://raw.githubusercontent.com/AkitoYamashita/slnk/main/setup_slnk.sh); bash -c "$script" -- "$@"' -- "$HOME/tools/bin" 0.2.0
 ```
 
-URLの`v0.1.0`はセットアップスクリプトの版です。第2引数を省略するとバイナリは最新の公開Releaseを取得します。
-Windows版スクリプトも同じタグの`setup_slnk.ps1`を保存して実行できます。
+取得に失敗した場合はスクリプトを実行しません。URLの`main`はスクリプトの取得元で、バイナリはReleaseから取得します。
+ローカルに保存したスクリプトも、従来通り `.\setup_slnk.ps1` / `bash setup_slnk.sh` で実行できます。
+
 ダウンロード元を変更する場合はPowerShellの`-Repository owner/repository`、shの第3引数で指定します。
 初回Releaseが未公開、または対応するアーカイブがない場合は失敗し、ソースビルドには切り替えません。
 対応はWindows x64、Linux x64（glibc）、macOS Intel/Apple Siliconです。
@@ -68,6 +71,15 @@ WindowsのGit Bashからも`bash setup_slnk.sh`で実行できます。配置先
 
 アーカイブとSHA-256ファイルは同じGitHub Releaseから取得して照合します。
 配置先にはバイナリだけを置きます。ライセンス文書は配布アーカイブに同梱されています。
+
+### Windowsの代替リンクの制約
+
+- シンボリックリンクが作成できれば従来通り使用します。権限不足以外のエラーはそのまま報告します。
+- ジャンクションはローカルのディレクトリ用です。ネットワーク共有や非対応ファイルシステムでは失敗することがあります。
+- ハードリンクは同じボリューム内のファイルに限ります。通常の内容変更は共有されますが、エディタ・Gitなどが元ファイルを削除・再作成する保存では追従しません。その場合statusは不一致を報告し、installは既存ファイルを上書きしません。
+- コピーへの自動切り替えは行いません。status・installのSKIP・uninstallは代替リンクにも対応します。
+- ハードリンクはファイルIDで一致を判断します。元ファイルがなくなった、または置き換わった場合、通常のuninstallは残ったファイルを削除しません。
+- 同じファイルIDを持つ既存ハードリンクも管理対象と判断します。作成履歴を保存する方式ではありません。
 
 ## 設定と使い方
 

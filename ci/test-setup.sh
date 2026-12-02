@@ -4,7 +4,7 @@ set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
-export FIXTURE="$tmp" BAD_HASH=0
+export FIXTURE="$tmp" BAD_HASH=0 SETUP_SOURCE="$root/setup_slnk.sh"
 mkdir -p "$tmp/mock" "$tmp/source/slnk-v0.1.0-linux-x64/rust-licenses"
 bundle="$tmp/source/slnk-v0.1.0-linux-x64"
 for file in slnk LICENSE THIRD_PARTY_LICENSES.txt RUST_COPYRIGHT.html rust-licenses/MIT; do
@@ -27,6 +27,10 @@ while [[ $# -gt 0 ]]; do
         *) shift;;
     esac
 done
+if [[ "$url" == https://raw.githubusercontent.com/AkitoYamashita/slnk/main/setup_slnk.sh ]]; then
+    cat "$SETUP_SOURCE"
+    exit 0
+fi
 echo download >> "$FIXTURE/calls"
 case "$url" in
     */latest) printf 'https://github.com/AkitoYamashita/slnk/releases/tag/v0.1.0';;
@@ -40,7 +44,7 @@ esac
 MOCK
 chmod +x "$tmp/mock/"*
 export PATH="$tmp/mock:/usr/bin:/bin"
-bash "$root/setup_slnk.sh" "$tmp/output"
+bash -c 'set -e; script=$(curl -fsSL https://raw.githubusercontent.com/AkitoYamashita/slnk/main/setup_slnk.sh); bash -c "$script" -- "$@"' -- "$tmp/output"
 cmp "$bundle/slnk" "$tmp/output/slnk"
 [[ -x "$tmp/output/slnk" ]]
 [[ $(find "$tmp/output" -mindepth 1 -maxdepth 1 | wc -l) -eq 1 ]]

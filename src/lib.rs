@@ -217,7 +217,43 @@ fn metadata(path: &Path) -> Result<Option<fs::Metadata>> {
     }
 }
 
+fn is_directory_link(path: &Path, meta: &fs::Metadata) -> bool {
+    #[cfg(windows)]
+    if junction::exists(path).unwrap_or(false) {
+        return true;
+    }
+    let _ = path;
+    meta.file_type().is_symlink()
+}
+
 fn matches_link(link: &Path, target: &Path) -> bool {
+    #[cfg(windows)]
+    {
+        if junction::exists(link).unwrap_or(false) {
+            return junction::get_target(link)
+                .ok()
+                .zip(
+                    fs::canonicalize(target)
+                        .or_else(|_| std::path::absolute(target))
+                        .ok(),
+                )
+                .is_some_and(|(a, b)| comparable(&a) == comparable(&b));
+        }
+        if fs::symlink_metadata(link).is_ok_and(|m| m.is_file() && !m.file_type().is_symlink()) {
+            // 同じパスをリンクと誤認して削除しない。内容比較ではなくファイルIDを使う。
+            return fs::canonicalize(link)
+                .ok()
+                .zip(
+                    fs::canonicalize(target)
+                        .or_else(|_| std::path::absolute(target))
+                        .ok(),
+                )
+                .is_some_and(|(a, b)| {
+                    comparable(&a) != comparable(&b)
+                        && same_file::is_same_file(link, target).unwrap_or(false)
+                });
+        }
+    }
     fs::read_link(link).is_ok_and(|actual| comparable(&actual) == comparable(target))
 }
 fn comparable(path: &Path) -> PathBuf {
@@ -233,6 +269,23 @@ fn comparable(path: &Path) -> PathBuf {
     path.to_path_buf()
 }
 
+#[cfg(windows)]
+fn windows_link_result(target: &Path, link: &Path, result: io::Result<()>) -> io::Result<()> {
+    match result {
+        // ERROR_PRIVILEGE_NOT_HELD の場合だけ代替する。アクセス拒否などは隠さない。
+        Err(error) if error.raw_os_error() == Some(1314) => {
+            if target.is_dir() {
+                junction::create(fs::canonicalize(target)?, link)
+            } else {
+                fs::hard_link(target, link)
+            }.map_err(|fallback| io::Error::new(fallback.kind(), format!(
+                "symlink privilege unavailable; fallback failed: {fallback} (files require the same volume; directories require junction support)"
+            )))
+        }
+        other => other,
+    }
+}
+
 fn create_link(target: &Path, link: &Path) -> Result<()> {
     if let Some(parent) = link.parent().filter(|p| !p.as_os_str().is_empty()) {
         fs::create_dir_all(parent).map_err(|e| format!("{}: {e}", parent.display()))?;
@@ -245,6 +298,8 @@ fn create_link(target: &Path, link: &Path) -> Result<()> {
     } else {
         std::os::windows::fs::symlink_file(target, link)
     };
+    #[cfg(windows)]
+    let result = windows_link_result(target, link, result);
     #[cfg(not(any(unix, windows)))]
     let result: io::Result<()> = Err(io::Error::new(
         io::ErrorKind::Unsupported,
@@ -273,7 +328,9 @@ enum LinkResult {
 
 fn ensure_link(target: &Path, link: &Path) -> Result<LinkResult> {
     match metadata(link)? {
-        Some(m) if m.file_type().is_symlink() => Ok(LinkResult::Skip),
+        Some(m) if is_directory_link(link, &m) || matches_link(link, target) => {
+            Ok(LinkResult::Skip)
+        }
         Some(_) => Ok(LinkResult::Exists),
         None => {
             create_link(target, link)?;
@@ -283,6 +340,12 @@ fn ensure_link(target: &Path, link: &Path) -> Result<LinkResult> {
 }
 fn remove(path: &Path, meta: &fs::Metadata) -> Result<()> {
     // ディレクトリへのリンクはリンク自体だけを削除し、実体を再帰削除しない。
+    #[cfg(windows)]
+    if junction::exists(path).unwrap_or(false) {
+        return junction::delete(path)
+            .and_then(|()| fs::remove_dir(path))
+            .map_err(|e| format!("cannot remove {}: {e}", path.display()));
+    }
     let result = if meta.file_type().is_symlink() {
         #[cfg(windows)]
         {
@@ -340,7 +403,7 @@ fn validate_force(entries: &[Entry], home: &Path, cwd: &Path) -> Result<()> {
                     ));
                 }
             }
-            if metadata(path)?.is_some_and(|m| !m.file_type().is_symlink()) {
+            if metadata(path)?.is_some_and(|m| !is_directory_link(path, &m)) {
                 let resolved = fs::canonicalize(&p).unwrap_or_else(|_| p.clone());
                 for entry in entries {
                     let src = absolute(&entry.src, cwd);
@@ -444,8 +507,7 @@ pub fn execute(
                     .chain(entry.via.iter().map(|v| (v, &entry.src)))
                 {
                     if let Some(meta) = metadata(link)? {
-                        if force || (meta.file_type().is_symlink() && matches_link(link, expected))
-                        {
+                        if force || matches_link(link, expected) {
                             remove(link, &meta)?;
                             removed_dest |= link == &entry.dest;
                         }
@@ -463,4 +525,150 @@ pub fn execute(
         log(out, display::BANNER.into())?;
     }
     Ok(healthy)
+}
+
+#[cfg(all(test, windows))]
+mod windows_fallback_tests {
+    use super::*;
+    use tempfile::tempdir;
+
+    fn fallback(target: &Path, link: &Path) {
+        windows_link_result(target, link, Err(io::Error::from_raw_os_error(1314))).unwrap();
+    }
+
+    #[test]
+    fn fallback_lifecycle_preserves_sources() {
+        for directory in [false, true] {
+            let tmp = tempdir().unwrap();
+            let src = tmp.path().join("source");
+            let payload = if directory {
+                fs::create_dir(&src).unwrap();
+                src.join("keep.txt")
+            } else {
+                src.clone()
+            };
+            fs::write(&payload, "keep").unwrap();
+            let via = tmp.path().join("via");
+            let dest = tmp.path().join("dest");
+            fallback(&src, &via);
+            fallback(&via, &dest);
+            let entry = Entry {
+                group: "test".into(),
+                src: src.clone(),
+                via: Some(via.clone()),
+                dest: dest.clone(),
+            };
+            for action in [
+                Action::Status,
+                Action::Install,
+                Action::Status,
+                Action::Uninstall,
+            ] {
+                assert!(execute(
+                    std::slice::from_ref(&entry),
+                    action,
+                    false,
+                    tmp.path(),
+                    tmp.path(),
+                    &mut Vec::new()
+                )
+                .unwrap());
+            }
+            assert!(!dest.exists());
+            assert!(!via.exists());
+            assert_eq!(fs::read_to_string(payload).unwrap(), "keep");
+        }
+    }
+
+    #[test]
+    fn unrelated_file_and_replaced_source_are_preserved() {
+        let tmp = tempdir().unwrap();
+        let src = tmp.path().join("source");
+        let dest = tmp.path().join("dest");
+        fs::write(&src, "same content").unwrap();
+        fs::write(&dest, "same content").unwrap();
+        assert!(!matches_link(&dest, &src));
+        assert!(!matches_link(&src, &src));
+        fs::remove_file(&dest).unwrap();
+        fallback(&src, &dest);
+        fs::remove_file(&src).unwrap();
+        fs::write(&src, "replacement").unwrap();
+        let entry = Entry {
+            group: "test".into(),
+            src,
+            via: None,
+            dest: dest.clone(),
+        };
+        assert!(!execute(
+            std::slice::from_ref(&entry),
+            Action::Status,
+            false,
+            tmp.path(),
+            tmp.path(),
+            &mut Vec::new()
+        )
+        .unwrap());
+        execute(
+            &[entry],
+            Action::Uninstall,
+            false,
+            tmp.path(),
+            tmp.path(),
+            &mut Vec::new(),
+        )
+        .unwrap();
+        assert_eq!(fs::read_to_string(dest).unwrap(), "same content");
+    }
+
+    #[test]
+    fn only_privilege_error_triggers_fallback() {
+        let tmp = tempdir().unwrap();
+        let src = tmp.path().join("source");
+        let dest = tmp.path().join("dest");
+        fs::write(&src, "keep").unwrap();
+        let err =
+            windows_link_result(&src, &dest, Err(io::Error::from_raw_os_error(5))).unwrap_err();
+        assert_eq!(err.raw_os_error(), Some(5));
+        assert!(!dest.exists());
+        fs::write(&dest, "existing").unwrap();
+        assert!(windows_link_result(&src, &dest, Err(io::Error::from_raw_os_error(1314))).is_err());
+        assert_eq!(fs::read_to_string(dest).unwrap(), "existing");
+    }
+
+    #[test]
+    fn removes_junction_only_even_when_target_is_missing() {
+        let tmp = tempdir().unwrap();
+        let src = tmp.path().join("source");
+        fs::create_dir(&src).unwrap();
+        let dest = tmp.path().join("dest");
+        fallback(&src, &dest);
+        let entry = Entry {
+            group: "test".into(),
+            src: src.clone(),
+            via: None,
+            dest: dest.clone(),
+        };
+        execute(
+            std::slice::from_ref(&entry),
+            Action::Uninstall,
+            false,
+            tmp.path(),
+            tmp.path(),
+            &mut Vec::new(),
+        )
+        .unwrap();
+        assert!(src.is_dir());
+        fallback(&src, &dest);
+        fs::remove_dir(&src).unwrap();
+        execute(
+            &[entry],
+            Action::Uninstall,
+            false,
+            tmp.path(),
+            tmp.path(),
+            &mut Vec::new(),
+        )
+        .unwrap();
+        assert!(fs::symlink_metadata(dest).is_err());
+    }
 }
