@@ -1,0 +1,100 @@
+version: '3'
+
+# サブディレクトリから呼んでも、リポジトリ直下で実行する。
+dir: '{{.ROOT_DIR}}'
+
+env:
+  CGO_ENABLED: '0'
+  GOTOOLCHAIN: local
+
+tasks:
+  default:
+    desc: タスク一覧を表示
+    silent: true
+    cmds:
+      - task --list
+
+  fmt:
+    desc: Goコードを整形
+    cmds:
+      - go fmt ./...
+
+  vet:
+    desc: Goコードの静的検査
+    cmds:
+      - go vet -mod=readonly ./...
+
+  test:
+    desc: Goのテストを実行
+    cmds:
+      - go test -mod=readonly ./...
+
+  test:setup:
+    desc: 現在のOS用セットアップをモックで検証（実際の導入はしない）
+    cmds:
+      - cmd: powershell.exe -NoProfile -ExecutionPolicy Bypass -File ci/test-setup.ps1
+        platforms: [windows]
+      - cmd: bash ci/test-setup.sh
+        platforms: [linux, darwin]
+
+  check:
+    desc: 静的検査・Goテスト・セットアップ検証を順番に実行
+    cmds:
+      - task: vet
+      - task: test
+      - task: test:setup
+
+  build:
+    desc: 現在のOS向けバイナリをdistに作成
+    cmds:
+      - go build -mod=readonly -trimpath -o 'dist/slnk{{exeExt}}' .
+
+  # バージョンはci/packageがVERSIONから読み取る。
+  package:
+    desc: 配布物を作成（例 task package TARGET_OS=linux TARGET_ARCH=amd64）
+    vars:
+      TARGET_OS: '{{default OS .TARGET_OS}}'
+      TARGET_ARCH: '{{default ARCH .TARGET_ARCH}}'
+    cmds:
+      - go run -mod=readonly ./ci/package -os '{{.TARGET_OS}}' -arch '{{.TARGET_ARCH}}'
+
+  package:all:
+    desc: Windows x64・Linux x64・Mac Intel/Apple Siliconの配布物を作成
+    cmds:
+      - task: package
+        vars: {TARGET_OS: windows, TARGET_ARCH: amd64}
+      - task: package
+        vars: {TARGET_OS: linux, TARGET_ARCH: amd64}
+      - task: package
+        vars: {TARGET_OS: darwin, TARGET_ARCH: amd64}
+      - task: package
+        vars: {TARGET_OS: darwin, TARGET_ARCH: arm64}
+
+  # VERSIONを更新してコミットした後に実行する。公開処理はGitHub Actionsが行う。
+  release:
+    desc: VERSIONからタグを作成してoriginへpushし、GitHub Releaseの作成を開始
+    vars:
+      RELEASE_VERSION:
+        sh: git show HEAD:VERSION
+    env:
+      SLNK_RELEASE_TAG: 'v{{trim .RELEASE_VERSION}}'
+    preconditions:
+      - sh: 'test "{{regexMatch `^[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.-]+)?(\+[A-Za-z0-9.-]+)?$` (trim .RELEASE_VERSION)}}" = true'
+        msg: VERSIONの形式が不正です。
+      - sh: |
+          changes=$(git status --porcelain) || exit 1
+          test -z "$changes"
+        msg: VERSIONを含め、変更をコミットしてから実行してください。
+    cmds:
+      - |
+        if git show-ref --verify --quiet "refs/tags/$SLNK_RELEASE_TAG"; then
+          tagged=$(git rev-parse "refs/tags/$SLNK_RELEASE_TAG^{commit}") || exit 1
+          head=$(git rev-parse HEAD) || exit 1
+          if test "$tagged" != "$head"; then
+            printf '%s\n' "Tag already points to another commit: $SLNK_RELEASE_TAG" >&2
+            exit 1
+          fi
+        else
+          git tag "$SLNK_RELEASE_TAG" || exit 1
+        fi
+        git push origin "refs/tags/$SLNK_RELEASE_TAG:refs/tags/$SLNK_RELEASE_TAG"
