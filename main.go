@@ -29,6 +29,18 @@ func run(args []string, out, stderr io.Writer) int {
 }
 
 func runCommand(args []string, out io.Writer) (bool, error) {
+	if len(args) > 0 && args[0] == "windows-devmode" {
+		if len(args) == 2 && (args[1] == "--help" || args[1] == "-h") {
+			_, err := fmt.Fprintln(out, "Usage: slnk windows-devmode enable\nEnable Windows developer mode with UAC approval. Existing links are not changed.")
+			return true, err
+		}
+		child := len(args) == 3 && args[2] == "--elevated"
+		if len(args) < 2 || args[1] != "enable" || (len(args) != 2 && !child) {
+			return false, fmt.Errorf("usage: slnk windows-devmode enable")
+		}
+		err := enableWindowsDeveloperMode(out, child)
+		return err == nil, err
+	}
 	o, err := parseOptions(args)
 	if err != nil {
 		return false, err
@@ -38,7 +50,7 @@ func runCommand(args []string, out io.Writer) (bool, error) {
 		return true, err
 	}
 	if o.Help {
-		_, err = fmt.Fprintln(out, "Usage: slnk [status|install|uninstall] [-f] [group] [--config PATH]\nVersion: slnk version / slnk --version / slnk -V\nDefault config: ./slnk.yaml (current working directory)\nGroup omitted: all groups. -f: uninstall only (deletes existing data).\nOS overrides: src@windows / via@mac / dest@linux\nRelative paths are resolved from the current working directory.")
+		_, err = fmt.Fprintln(out, "Usage: slnk [status|install|uninstall] [-f] [group] [--config PATH]\nWindows developer mode: slnk windows-devmode enable\nVersion: slnk version / slnk --version / slnk -V\nDefault config: ./slnk.yaml (current working directory)\nGroup omitted: all groups. -f: uninstall only (deletes existing data).\nOS overrides: src@windows / via@mac / dest@linux\nRelative paths are resolved from the current working directory.")
 		return true, err
 	}
 	home, err := homeDir()

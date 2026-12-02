@@ -4,7 +4,36 @@ YAMLに書いた設定から、ファイル・ディレクトリのシンボリ�
 Windows、macOS、Linuxに対応し、Bash・Python・jq・yqを実行時に必要としません。
 
 
-## 導入
+## インストール
+
+配置したいディレクトリに移動して実行してください。最新の公開Releaseから、カレントディレクトリへバイナリだけを配置します。
+同じ場所に`slnk.exe`（Windows）または`slnk`（macOS/Linux）があれば、上書きせずSKIPします。
+PATHの変更・権限昇格・開発者モード変更はしません。別の場所のバイナリは判定対象にしません。
+
+Windows PowerShell / PowerShell 7 / Git Bash / macOSのzsh / Linux・WSLのbashで、同じ1行を使用します。
+
+<!-- install-command -->
+```text
+echo "\" <# " >/dev/null; bash -c 'set -e; script=$(curl -fsSL https://raw.githubusercontent.com/AkitoYamashita/slnk/main/setup_slnk.sh); bash -c "$script"'; slnk_setup_status=$?; : ' #> > $null; & ([scriptblock]::Create((Invoke-RestMethod "https://raw.githubusercontent.com/AkitoYamashita/slnk/main/setup_slnk.ps1" -ErrorAction Stop).TrimStart([char]0xFEFF))) # '; (exit "$slnk_setup_status")
+```
+<!-- /install-command -->
+
+導入後はPowerShellで `.\slnk.exe`、Bash/zshで `./slnk` を実行します。
+
+同じディレクトリに自分の`slnk.yaml`を用意してください。実行時もカレントディレクトリの設定を読み込みます。
+Git BashではWindows版の`slnk.exe`を使います（`./slnk.exe`でも実行できます）。
+
+クローンや手元のスクリプトは不要です。mainブランチのスクリプトを取得し、バイナリは公開済みReleaseから取得します。
+ローカルのスクリプトも `.\setup_slnk.ps1` / `bash setup_slnk.sh` で実行できます。配置先はスクリプトの所在地ではなく、呼び出したカレントディレクトリです。
+バージョン指定はPowerShellの`-Version`、shの第1引数で行います（省略時は`latest`）。
+取得元の指定はPowerShellの`-Repository owner/repository`、shの第2引数です。
+
+対応はWindows x64、Linux x64、macOS Intel/Apple Siliconです。Releaseや対応アーカイブがない場合は失敗します。
+Unix版はBash・curl・tarと、sha256sumまたはshasumを使用します。
+Git BashではPowerShell版に処理を渡します。
+アーカイブとSHA-256ファイルを同じReleaseから取得して照合します。ライセンス文書はアーカイブに同梱されています。
+
+## 手動ビルドと実行
 
 このリポジトリのReleasesに公開された、自分のOS・CPU向けアーカイブを展開してください。
 初回リリース前、または配布対象以外の環境ではソースからビルドします。
@@ -32,41 +61,27 @@ go build .
 ```
 
 Windowsではまずシンボリックリンクを試し、権限不足（エラー1314）の場合だけ、ディレクトリはジャンクション、ファイルはハードリンクへ自動で切り替えます。
-slnkは自動昇格やレジストリ変更を行いません。WSLではLinux版を使用します。
+通常のinstall/statusとダウンロードスクリプトは開発者モードを変更しません。WSLではLinux版を使用します。
 
-
-### セットアップスクリプト
-
-配置したいディレクトリに移動して実行してください。最新の公開Releaseから、カレントディレクトリへバイナリだけを配置します。
-同じ場所に`slnk.exe`（Windows）または`slnk`（macOS/Linux）があれば、上書きせずSKIPします。
-PATHの変更・権限昇格・開発者モード変更はしません。別の場所のバイナリは判定対象にしません。
-
-Windows（PowerShell）:
+Windowsでシンボリックリンク作成権限がない場合、install/statusに有効化コマンドを案内します。
 
 ```powershell
-& ([scriptblock]::Create((Invoke-RestMethod 'https://raw.githubusercontent.com/AkitoYamashita/slnk/main/setup_slnk.ps1').TrimStart([char]0xFEFF)))
-.\slnk.exe
+.\slnk.exe windows-devmode enable
 ```
 
-Linux / macOS / WindowsのGit Bash:
+このコマンドを明示的に実行した場合のみ、必要に応じてUACの承認を求め、開発者モードを有効にします。
+有効済みならSKIPします。キャンセルや組織の制限で有効化できなくても、通常のinstallは代替リンクを使用できます。
+設定方法は[Microsoftの開発者モード設定](https://learn.microsoft.com/en-us/windows/advanced-settings/developer-mode)に従います。
+既存リンクは変更しません。シンボリックリンクに作り直す場合は、同じ設定で以下を実行します。
 
-```sh
-bash -c 'set -e; script=$(curl -fsSL https://raw.githubusercontent.com/AkitoYamashita/slnk/main/setup_slnk.sh); bash -c "$script"'
-./slnk
+```powershell
+.\slnk.exe uninstall
+.\slnk.exe install
 ```
 
-同じディレクトリに自分の`slnk.yaml`を用意してください。実行時もカレントディレクトリの設定を読み込みます。
-Git BashではWindows版の`slnk.exe`を使います（`./slnk.exe`でも実行できます）。
+`uninstall`には`-f`を付けません。設定と一致するリンクだけを解除し、元データは保持します。
+対象を絞る場合は両コマンドに同じグループ名を指定してください。
 
-クローンや手元のスクリプトは不要です。mainブランチのスクリプトを取得し、バイナリは公開済みReleaseから取得します。
-ローカルのスクリプトも `.\setup_slnk.ps1` / `bash setup_slnk.sh` で実行できます。配置先はスクリプトの所在地ではなく、呼び出したカレントディレクトリです。
-バージョン指定はPowerShellの`-Version`、shの第1引数で行います（省略時は`latest`）。
-取得元の指定はPowerShellの`-Repository owner/repository`、shの第2引数です。
-
-対応はWindows x64、Linux x64、macOS Intel/Apple Siliconです。Releaseや対応アーカイブがない場合は失敗します。
-Unix版はBash・curl・tarと、sha256sumまたはshasumを使用します。
-Git BashではPowerShell版に処理を渡します。
-アーカイブとSHA-256ファイルを同じReleaseから取得して照合します。ライセンス文書はアーカイブに同梱されています。
 
 ### Windowsの代替リンクの制約
 

@@ -60,6 +60,21 @@ jobs:
         if: runner.os != 'Windows'
         shell: bash
         run: bash ci/test-setup.sh
+      - name: Test shared command in Windows PowerShell
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: ./ci/test-bootstrap.ps1
+      - name: Test shared command in PowerShell 7
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./ci/test-bootstrap.ps1
+      - name: Test shared command in Bash
+        shell: bash
+        run: bash ci/test-bootstrap.sh
+      - name: Test shared command in macOS zsh
+        if: runner.os == 'macOS'
+        shell: bash
+        run: bash ci/test-bootstrap.sh --require-zsh
       - name: Format
         shell: pwsh
         run: |

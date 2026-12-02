@@ -126,7 +126,7 @@ func execute(entries []entry, a action, force bool, home, cwd string, out io.Wri
 	healthy := true
 	log := func(s string) error { _, err := fmt.Fprintln(out, s); return err }
 	if (a == install || a == status) && symlinkPrivilegeUnavailable() {
-		if err := log("⚠️  シンボリックリンクを作成する権限がありません。Windowsの開発者モードなどを確認してください。"); err != nil {
+		if err := log("⚠️  シンボリックリンクを作成する開発者権限がありません（Junction/HardLinkで利用可能）\nℹ️  開発者モード有効化: ./slnk.exe windows-devmode enable"); err != nil {
 			return false, err
 		}
 	}
