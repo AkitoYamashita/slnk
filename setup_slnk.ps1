@@ -23,7 +23,7 @@ if ($Version -eq 'latest') {
 }
 $Version = $Version -replace '^v', ''
 if ($Version -notmatch '^\d+\.\d+\.\d+(-[A-Za-z0-9.-]+)?(\+[A-Za-z0-9.-]+)?$') { throw 'Invalid release version' }
-$name = "slnk-$Version-x86_64-pc-windows-msvc"
+$name = "slnk-v$Version-windows-x64"
 $url = "https://github.com/$Repository/releases/download/v$Version/$name.zip"
 $tmp = Join-Path ([IO.Path]::GetTempPath()) ('slnk-setup-' + [guid]::NewGuid().ToString('N'))
 [IO.Directory]::CreateDirectory($tmp) | Out-Null
@@ -45,12 +45,6 @@ try {
     if (Get-Item -LiteralPath $destination -Force -ErrorAction SilentlyContinue) {
         Write-Host "[SKIP] already exists: $destination"
         return
-    }
-    # バイナリと一緒に、配布元が同梱したライセンス通知も保持する。
-    $notices = Join-Path $directory "slnk-notices/$name"
-    [IO.Directory]::CreateDirectory($notices) | Out-Null
-    foreach ($file in @('LICENSE', 'THIRD_PARTY_LICENSES.txt', 'RUST_COPYRIGHT.html', 'rust-licenses')) {
-        Copy-Item -LiteralPath (Join-Path $bundle $file) -Destination $notices -Recurse -Force
     }
     # 上書き禁止。確認後に別プロセスが配置した場合も保持する。
     [IO.File]::Copy($binary, $destination, $false)

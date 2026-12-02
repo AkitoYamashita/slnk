@@ -1,4 +1,4 @@
-name: Draft release
+name: Release
 on:
   push:
     tags: ['v[0-9]*']
@@ -9,7 +9,8 @@ jobs:
     uses: ./.github/workflows/ci.yml
     with:
       release_tag: ${{ github.ref_name }}
-  draft:
+  publish:
+    name: Publish release
     needs: build
     runs-on: ubuntu-22.04
     timeout-minutes: 10
@@ -21,11 +22,11 @@ jobs:
           pattern: bundle-*
           path: dist
           merge-multiple: true
-      - name: Create draft with tested assets
+      - name: Publish release with tested assets
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           RELEASE_TAG: ${{ github.ref_name }}
         shell: bash
         run: |
-          gh release create "$RELEASE_TAG" dist/* --verify-tag --draft --title "$RELEASE_TAG" --notes 'Cross-platform slnk binaries, SHA-256 checksums, and license notices. Review assets before publishing.'
+          gh release create "$RELEASE_TAG" dist/* --verify-tag --title "$RELEASE_TAG" --notes 'Cross-platform slnk binaries, SHA-256 checksums, and license notices.'

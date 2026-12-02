@@ -18,9 +18,9 @@ if command -v slnk >/dev/null 2>&1; then
 fi
 [[ "$repository" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || { echo 'Invalid repository' >&2; exit 1; }
 case "$(uname -s)/$(uname -m)" in
-    Linux/x86_64) target=x86_64-unknown-linux-gnu ;;
-    Darwin/x86_64) target=x86_64-apple-darwin ;;
-    Darwin/arm64) target=aarch64-apple-darwin ;;
+    Linux/x86_64) target=linux-x64 ;;
+    Darwin/x86_64) target=mac-intel ;;
+    Darwin/arm64) target=mac-apple-silicon ;;
     *) echo 'No release for this OS/architecture. On Windows use setup_slnk.ps1.' >&2; exit 1 ;;
 esac
 command -v curl >/dev/null || { echo 'curl is required' >&2; exit 1; }
@@ -31,7 +31,7 @@ if [[ "$version" == latest ]]; then
 fi
 version="${version#v}"
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.-]+)?(\+[A-Za-z0-9.-]+)?$ ]] || { echo 'Invalid release version' >&2; exit 1; }
-name="slnk-$version-$target"
+name="slnk-v$version-$target"
 archive="$name.tar.gz"
 url="https://github.com/$repository/releases/download/v$version/$archive"
 tmp=$(mktemp -d)
@@ -54,11 +54,6 @@ if [[ -e "$destination" || -L "$destination" ]]; then
     printf '[SKIP] already exists: %s\n' "$destination"
     exit 0
 fi
-notices="$install_dir/slnk-notices/$name"
-mkdir -p -- "$notices"
-for file in LICENSE THIRD_PARTY_LICENSES.txt RUST_COPYRIGHT.html rust-licenses; do
-    cp -R "$bundle/$file" "$notices/"
-done
 # noclobberで配置先を排他的に作り、途中で現れた既存ファイルも上書きしない。
 (set -o noclobber; cat "$bundle/slnk" > "$destination")
 chmod 755 "$destination"

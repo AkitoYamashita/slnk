@@ -5,7 +5,7 @@ fn main() -> ExitCode {
         Ok(true) => ExitCode::SUCCESS,
         Ok(false) => ExitCode::FAILURE,
         Err(error) => {
-            eprintln!("[error] {error}");
+            eprintln!("❌ {error}");
             ExitCode::FAILURE
         }
     }
@@ -13,9 +13,14 @@ fn main() -> ExitCode {
 
 fn run() -> Result<bool, String> {
     let options = slnk::Options::parse(env::args_os().skip(1))?;
+    if options.version {
+        println!("slnk {}", env!("CARGO_PKG_VERSION"));
+        return Ok(true);
+    }
     if options.help {
         println!(
             "Usage: slnk [status|install|uninstall] [-f] [group] [--config PATH]\n\
+                  Version: slnk version / slnk --version / slnk -V\n\
                   Default config: ./slnk.yaml (current working directory)\n\
                   Group omitted: all groups. -f: uninstall only (deletes existing data).\n\
                   OS overrides: src@windows / via@mac / dest@linux\n\

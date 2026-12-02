@@ -66,7 +66,7 @@ Windows版スクリプトも同じタグの`setup_slnk.ps1`を保存して実行
 Unix版はBash・curl・tarと、sha256sumまたはshasumを使用します。
 
 アーカイブとSHA-256ファイルは同じGitHub Releaseから取得して照合します。
-ライセンス通知は配置先の`slnk-notices/<配布物名>/`に保持します。
+配置先にはバイナリだけを置きます。ライセンス文書は配布アーカイブに同梱されています。
 
 ## 設定と使い方
 
@@ -118,6 +118,11 @@ installの既存パス競合は保持して通知するため、それだけで�
 パス中の環境変数やコマンド置換は展開しません。WindowsではホームにUSERPROFILEを優先し、
 設定の`/c/...`形式をネイティブパスへ変換します。
 
+バージョンは`slnk version`、`slnk --version`、`slnk -V`で確認できます。設定ファイルは不要です。
+状態表示はグループ・`dest -> via -> src`の順で、ホーム配下は`~/`に短縮します。
+端末ではグループをグレー、destをシアン、viaをマゼンタ、srcを赤で表示し、リダイレクト時は無色です。
+全件正常なstatusでだけ`SLNK OK`のASCIIアートを表示します。
+
 ## 開発と配布
 
 ```sh
@@ -127,7 +132,18 @@ cargo clippy --locked --all-targets -- -D warnings
 ```
 
 テストは一時ディレクトリだけを操作します。Windowsではリンク作成権限が必要で、権限不足をスキップしません。
-CIはWindows x64、Linux x64、macOS Intel/Apple Siliconで実行する設定です。
+CIの`Test & build`は各OSのテストと配布バイナリ作成を行います。
+`Test — Rust minimum version`はソースからビルドする利用者のためにRust 1.85.0での互換性を確認し、配布物は作りません。
+完成したバイナリの利用にはRustは不要です。
+
+| Job | Release Asset（v0.1.0の例） |
+| --- | --- |
+| Test & build — Windows x64 | `slnk-v0.1.0-windows-x64.zip` |
+| Test & build — Linux x64 | `slnk-v0.1.0-linux-x64.tar.gz` |
+| Test & build — Mac Intel | `slnk-v0.1.0-mac-intel.tar.gz` |
+| Test & build — Mac Apple Silicon | `slnk-v0.1.0-mac-apple-silicon.tar.gz` |
+
+各Assetに`.sha256`を付けたチェックサムを添付します。中の実行ファイル名は`slnk.exe`または`slnk`です。
 各OSの実行結果はActionsで確認してください。ローカルで行った他OS向けの型検査は、実機テストとは区別します。
 
 ### リリース手順
@@ -137,9 +153,11 @@ CIはWindows x64、Linux x64、macOS Intel/Apple Siliconで実行する設定で
 
 1. Cargo.tomlのversionとCargo.lockを更新・コミットし、各OSのCI成功を確認する。
 2. そのコミットにversionと一致するタグ（例: `v0.1.0`）を付けてpushする。
-3. `Draft release`がテスト・ビルド後に作る下書きで、アーカイブ・チェックサム・説明文を確認して公開する。
+3. `Release`が全OSのテスト・ビルドに成功したら、アーカイブ・チェックサム付きのReleaseを自動公開する。
 
-既存Releaseは自動上書きしません。crates.ioには公開せず、`publish = false`を維持します。
+タグはCargo.tomlのversionと一致する必要があり、不一致やCI失敗時は公開しません。
+この変更は変更後のワークフローを含むコミットに付けた新しいタグから適用されます。
+既存の下書きは自動公開せず、既存Releaseも自動上書きしません。crates.ioには公開せず、`publish = false`を維持します。
 配布対象はWindows x64/MSVC、Linux x64/glibc、macOS Intel/Apple Siliconです。
 Linux版はAlpine向けではなく、Windows/Linux ARM64は配布対象外です。
 macOSのデプロイメントターゲットは11.0ですが、最古のOSでの動作検証を保証するものではありません。

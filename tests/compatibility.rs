@@ -381,7 +381,7 @@ fn default_config_is_current_directory_slnk_yaml() {
         "{}",
         String::from_utf8_lossy(&result.stderr)
     );
-    assert!(String::from_utf8_lossy(&result.stdout).contains("SLNK OK"));
+    assert!(String::from_utf8_lossy(&result.stdout).contains("/ ___||"));
 }
 
 #[cfg(windows)]
@@ -494,4 +494,61 @@ fn explicit_config_overrides_default_and_missing_local_config_fails() {
     assert!(!invoke(Some(&cwd.path().join("missing.yaml")))
         .status
         .success());
+}
+
+#[test]
+fn version_works_without_configuration_and_version_group_is_preserved() {
+    let tmp = TempDir::new().unwrap();
+    for arg in ["version", "--version", "-V"] {
+        let output = Command::new(env!("CARGO_BIN_EXE_slnk"))
+            .current_dir(tmp.path())
+            .arg(arg)
+            .output()
+            .unwrap();
+        assert!(output.status.success());
+        assert_eq!(
+            String::from_utf8(output.stdout).unwrap().trim(),
+            format!("slnk {}", env!("CARGO_PKG_VERSION"))
+        );
+    }
+    let options = Options::parse(["status", "version"].map(OsString::from)).unwrap();
+    assert!(!options.version);
+    assert_eq!(options.group.as_deref(), Some("version"));
+}
+
+#[test]
+fn original_style_output_and_success_only_banner() {
+    let tmp = TempDir::new().unwrap();
+    let e = entry(tmp.path(), true);
+    fs::write(&e.src, "data").unwrap();
+    let render = |action| {
+        let mut output = Vec::new();
+        let ok = slnk::execute(
+            std::slice::from_ref(&e),
+            action,
+            false,
+            tmp.path(),
+            tmp.path(),
+            &mut output,
+        )
+        .unwrap();
+        (ok, String::from_utf8(output).unwrap())
+    };
+    let (ok, missing) = render(Action::Status);
+    assert!(!ok);
+    assert!(missing.contains("❌ MISSING"));
+    assert!(!missing.contains("/ ___||"));
+    let (_, installed) = render(Action::Install);
+    assert_eq!(installed.lines().count(), 1);
+    assert!(installed.contains("🔗 Linked"));
+    assert!(installed.contains("~/output/link -> ~/middle/link -> ~/source"));
+    assert!(render(Action::Install).1.contains("⏭️  Skip"));
+    let (ok, status) = render(Action::Status);
+    assert!(ok);
+    assert!(status.contains("✅ OK"));
+    assert!(status.contains("/ ___||"));
+    assert!(!status.contains('\x1b'));
+    let (_, removed) = render(Action::Uninstall);
+    assert!(removed.contains("🗑️  Removed"));
+    assert_eq!(removed.lines().count(), 1);
 }

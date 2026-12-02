@@ -5,13 +5,13 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 export FIXTURE="$tmp" BAD_HASH=0
-mkdir -p "$tmp/mock" "$tmp/source/slnk-0.1.0-x86_64-unknown-linux-gnu/rust-licenses"
-bundle="$tmp/source/slnk-0.1.0-x86_64-unknown-linux-gnu"
+mkdir -p "$tmp/mock" "$tmp/source/slnk-v0.1.0-linux-x64/rust-licenses"
+bundle="$tmp/source/slnk-v0.1.0-linux-x64"
 for file in slnk LICENSE THIRD_PARTY_LICENSES.txt RUST_COPYRIGHT.html rust-licenses/MIT; do
     echo fixture > "$bundle/$file"
 done
 printf '#!/bin/sh\necho fixture\n' > "$bundle/slnk"
-tar -czf "$tmp/source.tar.gz" -C "$tmp/source" slnk-0.1.0-x86_64-unknown-linux-gnu
+tar -czf "$tmp/source.tar.gz" -C "$tmp/source" slnk-v0.1.0-linux-x64
 cat > "$tmp/mock/uname" <<'MOCK'
 #!/usr/bin/env bash
 case "$1" in -s) echo Linux;; -m) echo x86_64;; esac
@@ -34,7 +34,7 @@ case "$url" in
         if [[ "$BAD_HASH" == 1 ]]; then hash=$(printf '%064d' 0)
         elif command -v sha256sum >/dev/null; then hash=$(sha256sum "$FIXTURE/source.tar.gz"); hash=${hash%% *}
         else hash=$(shasum -a 256 "$FIXTURE/source.tar.gz"); hash=${hash%% *}; fi
-        printf '%s  slnk-0.1.0-x86_64-unknown-linux-gnu.tar.gz\n' "$hash" > "$out";;
+        printf '%s  slnk-v0.1.0-linux-x64.tar.gz\n' "$hash" > "$out";;
     *) cp "$FIXTURE/source.tar.gz" "$out";;
 esac
 MOCK
@@ -43,7 +43,7 @@ export PATH="$tmp/mock:/usr/bin:/bin"
 bash "$root/setup_slnk.sh" "$tmp/output"
 cmp "$bundle/slnk" "$tmp/output/slnk"
 [[ -x "$tmp/output/slnk" ]]
-[[ -f "$tmp/output/slnk-notices/slnk-0.1.0-x86_64-unknown-linux-gnu/LICENSE" ]]
+[[ $(find "$tmp/output" -mindepth 1 -maxdepth 1 | wc -l) -eq 1 ]]
 bash "$root/setup_slnk.sh" "$tmp/output"
 [[ $(wc -l < "$tmp/calls") -eq 3 ]]
 printf '#!/usr/bin/env bash\nexit 0\n' > "$tmp/mock/slnk"

@@ -24,7 +24,15 @@ try {
     $dist = Join-Path $root 'dist'
     [IO.Directory]::CreateDirectory($dist) | Out-Null
     $stage = Join-Path $dist ('.stage-' + [guid]::NewGuid().ToString('N'))
-    $name = "slnk-$version-$Target"
+    $platform = switch ($Target) {
+        'x86_64-pc-windows-msvc' { 'windows-x64' }
+        'x86_64-pc-windows-gnu' { 'windows-x64' }
+        'x86_64-unknown-linux-gnu' { 'linux-x64' }
+        'x86_64-apple-darwin' { 'mac-intel' }
+        'aarch64-apple-darwin' { 'mac-apple-silicon' }
+        default { throw "Unsupported release target: $Target" }
+    }
+    $name = "slnk-v$version-$platform"
     $bundle = Join-Path $stage $name
     [IO.Directory]::CreateDirectory($bundle) | Out-Null
     try {

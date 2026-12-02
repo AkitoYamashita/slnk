@@ -23,11 +23,11 @@ function Invoke-WebRequest {
     $global:SlnkSetupTestDownloads++
     if ($Uri.EndsWith('.sha256')) {
         $hash = if ($global:SlnkSetupTestBadHash) { '0' * 64 } else { (Get-FileHash "$temp/source.zip").Hash }
-        [IO.File]::WriteAllText($OutFile, "$hash  slnk-0.1.0-x86_64-pc-windows-msvc.zip`n")
+        [IO.File]::WriteAllText($OutFile, "$hash  slnk-v0.1.0-windows-x64.zip`n")
     } else { Copy-Item "$temp/source.zip" $OutFile }
 }
 try {
-    $bundle = "$temp/slnk-0.1.0-x86_64-pc-windows-msvc"
+    $bundle = "$temp/slnk-v0.1.0-windows-x64"
     [IO.Directory]::CreateDirectory("$bundle/rust-licenses") | Out-Null
     foreach ($name in @('slnk.exe','LICENSE','THIRD_PARTY_LICENSES.txt','RUST_COPYRIGHT.html','rust-licenses/MIT')) {
         [IO.File]::WriteAllText("$bundle/$name", 'fixture')
@@ -35,7 +35,7 @@ try {
     Compress-Archive $bundle "$temp/source.zip"
     & $setup -InstallDir "$temp/output"
     if ([IO.File]::ReadAllText("$temp/output/slnk.exe") -ne 'fixture') { throw 'Install failed' }
-    if (-not (Test-Path "$temp/output/slnk-notices/slnk-0.1.0-x86_64-pc-windows-msvc/LICENSE")) { throw 'Notices missing' }
+    if (@(Get-ChildItem -LiteralPath "$temp/output" -Force).Count -ne 1) { throw 'Expected only the binary in installation directory' }
     & $setup -InstallDir "$temp/output"
     if ($global:SlnkSetupTestDownloads -ne 2) { throw 'Existing file triggered download' }
     $global:SlnkSetupTestOnPath = $true

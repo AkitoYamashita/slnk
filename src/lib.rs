@@ -1,9 +1,11 @@
+mod display;
+
 use serde_yaml_ng::{Mapping, Value};
 use std::{
     env,
     ffi::OsString,
     fs,
-    io::{self, Write},
+    io::{self, IsTerminal, Write},
     path::{Component, Path, PathBuf},
 };
 
@@ -52,6 +54,7 @@ pub struct Options {
     pub group: Option<String>,
     pub config: Option<PathBuf>,
     pub help: bool,
+    pub version: bool,
 }
 impl Options {
     pub fn parse(args: impl IntoIterator<Item = OsString>) -> Result<Self> {
@@ -61,6 +64,7 @@ impl Options {
             group: None,
             config: None,
             help: false,
+            version: false,
         };
         let mut command = false;
         let mut args = args.into_iter();
@@ -77,6 +81,11 @@ impl Options {
                 Some("-h" | "--help") => out.help = true,
                 Some("help") if !command => {
                     out.help = true;
+                    command = true;
+                }
+                Some("--version" | "-V") => out.version = true,
+                Some("version") if !command => {
+                    out.version = true;
                     command = true;
                 }
                 Some("-f") => out.force = true,
@@ -255,25 +264,23 @@ fn create_link(target: &Path, link: &Path) -> Result<()> {
     })
 }
 
-fn ensure_link(target: &Path, link: &Path, out: &mut impl Write) -> Result<()> {
+#[derive(PartialEq)]
+enum LinkResult {
+    Linked,
+    Skip,
+    Exists,
+}
+
+fn ensure_link(target: &Path, link: &Path) -> Result<LinkResult> {
     match metadata(link)? {
-        Some(m) if m.file_type().is_symlink() => {
-            log(out, format!("[SKIP] {} (already linked)", link.display()))
-        }
-        Some(_) => log(
-            out,
-            format!("[EXISTS] {} (manual resolve needed)", link.display()),
-        ),
+        Some(m) if m.file_type().is_symlink() => Ok(LinkResult::Skip),
+        Some(_) => Ok(LinkResult::Exists),
         None => {
             create_link(target, link)?;
-            log(
-                out,
-                format!("[LINKED] {} -> {}", link.display(), target.display()),
-            )
+            Ok(LinkResult::Linked)
         }
     }
 }
-
 fn remove(path: &Path, meta: &fs::Metadata) -> Result<()> {
     // ディレクトリへのリンクはリンク自体だけを削除し、実体を再帰削除しない。
     let result = if meta.file_type().is_symlink() {
@@ -369,49 +376,70 @@ pub fn execute(
     if force {
         validate_force(entries, home, cwd)?;
     }
+    let view = display::Display::new(home, io::stdout().is_terminal());
     let mut healthy = true;
     for entry in entries {
+        let group = view.group(&entry.group);
+        let src = view.path(&entry.src, 31);
+        let dest = view.path(&entry.dest, 36);
+        let chain = view.chain(entry);
         if action != Action::Uninstall && !entry.src.try_exists().map_err(|e| e.to_string())? {
-            return Err(format!("NO SRC [{}] {}", entry.group, entry.src.display()));
+            return Err(format!("NO SRC    {group} {src}"));
         }
         let target = entry.via.as_ref().unwrap_or(&entry.src);
         match action {
             Action::Status => {
-                let ok = matches_link(&entry.dest, target)
-                    && entry
-                        .via
-                        .as_ref()
-                        .is_none_or(|v| matches_link(v, &entry.src));
-                healthy &= ok;
-                let label = if ok {
-                    "OK"
-                } else if metadata(&entry.dest)?.is_none() {
-                    "MISSING"
+                let dest_ok = matches_link(&entry.dest, target);
+                let via_ok = entry
+                    .via
+                    .as_ref()
+                    .is_none_or(|v| matches_link(v, &entry.src));
+                if dest_ok && via_ok {
+                    log(out, format!("✅ OK        {chain}"))?;
                 } else {
-                    "NG"
-                };
-                log(
-                    out,
-                    format!(
-                        "[{label}] [{}] {} -> {}{}",
-                        entry.group,
-                        entry.dest.display(),
-                        target.display(),
-                        if entry.via.is_some() {
-                            format!(" -> {}", entry.src.display())
+                    healthy = false;
+                    if dest_ok {
+                        log(
+                            out,
+                            format!("⚠️  NG        {chain} (via broken or unexpected)"),
+                        )?;
+                    } else if let Some(meta) = metadata(&entry.dest)? {
+                        let reason = if meta.file_type().is_symlink() {
+                            "unexpected link target"
                         } else {
-                            String::new()
-                        }
-                    ),
-                )?;
+                            "exists, not link"
+                        };
+                        log(out, format!("⚠️  NG        {group} {dest} ({reason})"))?;
+                    } else {
+                        log(out, format!("❌ MISSING   {group} {dest}"))?;
+                    }
+                }
             }
             Action::Install => {
                 if let Some(via) = &entry.via {
-                    ensure_link(&entry.src, via, out)?;
+                    if ensure_link(&entry.src, via)? == LinkResult::Exists {
+                        log(
+                            out,
+                            format!(
+                                "⚠️  Exists    {group} {} (manual resolve needed)",
+                                view.path(via, 35)
+                            ),
+                        )?;
+                    }
                 }
-                ensure_link(target, &entry.dest, out)?;
+                match ensure_link(target, &entry.dest)? {
+                    LinkResult::Linked => log(out, format!("🔗 Linked    {chain}"))?,
+                    LinkResult::Skip => {
+                        log(out, format!("⏭️  Skip      {chain} (already linked)"))?
+                    }
+                    LinkResult::Exists => log(
+                        out,
+                        format!("⚠️  Exists    {group} {dest} (manual resolve needed)"),
+                    )?,
+                }
             }
             Action::Uninstall => {
+                let mut removed_dest = false;
                 for (link, expected) in std::iter::once((&entry.dest, target))
                     .chain(entry.via.iter().map(|v| (v, &entry.src)))
                 {
@@ -419,15 +447,20 @@ pub fn execute(
                         if force || (meta.file_type().is_symlink() && matches_link(link, expected))
                         {
                             remove(link, &meta)?;
-                            log(out, format!("[REMOVED] {}", link.display()))?;
+                            removed_dest |= link == &entry.dest;
                         }
                     }
+                }
+                if force {
+                    log(out, format!("🗑️  Removed(-f) {chain}"))?;
+                } else if removed_dest {
+                    log(out, format!("🗑️  Removed   {chain}"))?;
                 }
             }
         }
     }
     if action == Action::Status && healthy {
-        log(out, "\nSLNK OK\n".into())?;
+        log(out, display::BANNER.into())?;
     }
     Ok(healthy)
 }
