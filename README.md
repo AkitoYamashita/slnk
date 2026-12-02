@@ -46,9 +46,9 @@ slnkは自動昇格やレジストリ変更を行いません。WSLではLinux�
 Windows（PowerShell）:
 
 ```powershell
-& ([scriptblock]::Create((Invoke-RestMethod 'https://raw.githubusercontent.com/AkitoYamashita/slnk/main/setup_slnk.ps1')))
+& ([scriptblock]::Create((Invoke-RestMethod 'https://raw.githubusercontent.com/AkitoYamashita/slnk/main/setup_slnk.ps1').TrimStart([char]0xFEFF)))
 # 配置先を明示する場合（バージョン省略で最新Release）
-& ([scriptblock]::Create((Invoke-RestMethod 'https://raw.githubusercontent.com/AkitoYamashita/slnk/main/setup_slnk.ps1'))) -InstallDir "$HOME\tools\bin"
+& ([scriptblock]::Create((Invoke-RestMethod 'https://raw.githubusercontent.com/AkitoYamashita/slnk/main/setup_slnk.ps1').TrimStart([char]0xFEFF))) -InstallDir "$HOME\tools\bin"
 ```
 
 WindowsのPATH追加は`y`/`yes`で承認、Enterや`n`で見送ります。既定の対象は`~/bin`で、配置先を指定した場合はそのディレクトリです。

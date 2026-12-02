@@ -38,7 +38,8 @@ function Get-Command {
 function Invoke-RestMethod {
     param($Uri)
     if ($Uri -eq 'https://raw.githubusercontent.com/AkitoYamashita/slnk/main/setup_slnk.ps1') {
-        return $setupText
+        # HTTP経由ではBOMが文字として残るため、その応答を再現する。
+        return ([string][char]0xFEFF + $setupText)
     }
     return @{ tag_name = "v$fixtureVersion" }
 }
@@ -57,7 +58,7 @@ try {
         [IO.File]::WriteAllText("$bundle/$name", 'fixture')
     }
     Compress-Archive $bundle "$temp/source.zip"
-    & ([scriptblock]::Create((Invoke-RestMethod 'https://raw.githubusercontent.com/AkitoYamashita/slnk/main/setup_slnk.ps1'))) -InstallDir "$temp/output"
+    & ([scriptblock]::Create((Invoke-RestMethod 'https://raw.githubusercontent.com/AkitoYamashita/slnk/main/setup_slnk.ps1').TrimStart([char]0xFEFF))) -InstallDir "$temp/output"
     if ([IO.File]::ReadAllText("$temp/output/slnk.exe") -ne 'fixture') { throw 'Install failed' }
     if (@(Get-ChildItem -LiteralPath "$temp/output" -Force).Count -ne 1) { throw 'Expected only the binary in installation directory' }
     & $setupScript -InstallDir "$temp/output"
