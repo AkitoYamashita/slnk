@@ -55,3 +55,44 @@ export BAD_HASH=1
 if bash "$root/setup_slnk.sh" "$tmp/bad" 0.1.0; then echo 'Bad checksum accepted' >&2; exit 1; fi
 [[ ! -e "$tmp/bad/slnk" ]]
 echo '[ok] Bash installer tests'
+
+# Windows分岐はPowerShell呼び出しを模擬し、ネットワークや実インストールを避ける。
+cat > "$tmp/mock/uname" <<'MOCK'
+#!/usr/bin/env bash
+case "$1" in -s) echo MINGW64_NT;; -m) echo x86_64;; esac
+MOCK
+cat > "$tmp/mock/curl" <<'MOCK'
+#!/usr/bin/env bash
+set -eu
+out=''; url=''
+while [[ $# -gt 0 ]]; do
+    case "$1" in -o) out="$2"; shift 2;; https:*) url="$1"; shift;; *) shift;; esac
+done
+[[ "$url" == https://raw.githubusercontent.com/AkitoYamashita/slnk/main/setup_slnk.ps1 ]]
+echo fixture > "$out"
+echo download >> "$FIXTURE/windows-calls"
+MOCK
+# Linux/macOSのCIでもWindowsへの引数受け渡しを検査する。
+cygpath() { printf 'C:/converted%s\n' "$2"; }
+powershell.exe() {
+    printf '%s\n' "$@" > "$FIXTURE/powershell-args"
+    return "${PS_TEST_EXIT:-0}"
+}
+export -f cygpath powershell.exe
+bash "$root/setup_slnk.sh" "$tmp/windows bin" 0.2.0
+[[ $(sed -n '4p' "$tmp/powershell-args") == '-File' ]]
+[[ $(sed -n '7p' "$tmp/powershell-args") == "C:/converted$tmp/windows bin" ]]
+[[ $(sed -n '9p' "$tmp/powershell-args") == '0.2.0' ]]
+[[ $(sed -n '11p' "$tmp/powershell-args") == 'AkitoYamashita/slnk' ]]
+export PS_TEST_EXIT=23
+if bash "$root/setup_slnk.sh" "$tmp/windows fail"; then
+    echo 'PowerShell failure was ignored' >&2; exit 1
+else
+    [[ $? -eq 23 ]]
+fi
+mkdir -p "$tmp/windows bin"
+echo existing > "$tmp/windows bin/slnk.exe"
+bash "$root/setup_slnk.sh" "$tmp/windows bin"
+[[ $(wc -l < "$tmp/windows-calls") -eq 2 ]]
+[[ $(cat "$tmp/windows bin/slnk.exe") == existing ]]
+echo '[ok] Git Bash delegation tests'

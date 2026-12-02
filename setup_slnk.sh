@@ -7,6 +7,33 @@ install_dir="${1:-$HOME/bin}"
 version="${2:-latest}"
 repository="${3:-AkitoYamashita/slnk}"
 [[ $# -le 3 ]] || { echo 'Usage: setup_slnk.sh [directory] [version|latest] [owner/repository]' >&2; exit 1; }
+# Git Bash/MSYS/CygwinではWindows版へ渡す。配置先をWindows形式に変換する。
+case "$(uname -s)" in
+    MINGW*|MSYS*|CYGWIN*)
+        [[ "$repository" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || { echo 'Invalid repository' >&2; exit 1; }
+        for destination in "$install_dir/slnk.exe" "$install_dir/slnk"; do
+            if [[ -e "$destination" || -L "$destination" ]]; then
+                printf '[SKIP] already exists: %s\n' "$destination"
+                exit 0
+            fi
+        done
+        if command -v slnk >/dev/null 2>&1; then
+            printf '[SKIP] already on PATH: %s\n' "$(command -v slnk)"
+            exit 0
+        fi
+        for tool in curl cygpath powershell.exe; do
+            command -v "$tool" >/dev/null || { printf '%s is required\n' "$tool" >&2; exit 1; }
+        done
+        tmp=$(mktemp -d)
+        trap 'rm -rf -- "$tmp"' EXIT
+        curl -fsSL --proto '=https' --proto-redir '=https' \
+            "https://raw.githubusercontent.com/$repository/main/setup_slnk.ps1" -o "$tmp/setup_slnk.ps1"
+        MSYS2_ARG_CONV_EXCL='*' powershell.exe -NoProfile -ExecutionPolicy Bypass \
+            -File "$(cygpath -aw "$tmp/setup_slnk.ps1")" \
+            -InstallDir "$(cygpath -aw "$install_dir")" -Version "$version" -Repository "$repository"
+        exit $?
+        ;;
+esac
 destination="$install_dir/slnk"
 if [[ -e "$destination" || -L "$destination" ]]; then
     printf '[SKIP] already exists: %s\n' "$destination"

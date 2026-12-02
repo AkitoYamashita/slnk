@@ -64,6 +64,7 @@ Windows版スクリプトも同じタグの`setup_slnk.ps1`を保存して実行
 初回Releaseが未公開、または対応するアーカイブがない場合は失敗し、ソースビルドには切り替えません。
 対応はWindows x64、Linux x64（glibc）、macOS Intel/Apple Siliconです。
 Unix版はBash・curl・tarと、sha256sumまたはshasumを使用します。
+WindowsのGit Bashからも`bash setup_slnk.sh`で実行できます。配置先をWindows形式へ変換してPowerShell版へ渡し、Windows用の`slnk.exe`だけを配置します。
 
 アーカイブとSHA-256ファイルは同じGitHub Releaseから取得して照合します。
 配置先にはバイナリだけを置きます。ライセンス文書は配布アーカイブに同梱されています。
