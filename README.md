@@ -10,13 +10,12 @@ Windows、macOS、Linuxに対応し、Bash・Python・jq・yqを実行時に必�
 初回リリース前、または配布対象以外の環境ではソースからビルドします。
 
 ```sh
-cargo build --locked --release
+go build .
 ```
 
-ビルドにはRust 1.85以上と、そのターゲットに対応するリンカーが必要です。
-Windowsの通常のRust MSVC環境ではVisual Studio Build ToolsのC++ビルドツールを使用します。
-生成物はWindowsで`target/release/slnk.exe`、macOS/Linuxで`target/release/slnk`です。
-完成したバイナリの実行にはRustのインストールは不要です。
+ビルドにはGo 1.25.6以上が必要です。CコンパイラやRustは不要です。
+生成物はWindowsで`slnk.exe`、macOS/Linuxで`slnk`です。
+完成したバイナリの実行にはGoのインストールは不要です。
 
 バイナリは任意のディレクトリに置けます。PATH登録は任意で、自動変更はしません。
 既に同名のコマンドがある場合はフルパスで呼び分けてください。
@@ -48,16 +47,16 @@ Windows（PowerShell）:
 
 ```powershell
 & ([scriptblock]::Create((Invoke-RestMethod 'https://raw.githubusercontent.com/AkitoYamashita/slnk/main/setup_slnk.ps1')))
-# 配置先・バージョンを明示する場合
-& ([scriptblock]::Create((Invoke-RestMethod 'https://raw.githubusercontent.com/AkitoYamashita/slnk/main/setup_slnk.ps1'))) -InstallDir "$HOME\tools\bin" -Version 0.2.0
+# 配置先を明示する場合（バージョン省略で最新Release）
+& ([scriptblock]::Create((Invoke-RestMethod 'https://raw.githubusercontent.com/AkitoYamashita/slnk/main/setup_slnk.ps1'))) -InstallDir "$HOME\tools\bin"
 ```
 
 Linux / macOS / WindowsのGit Bash:
 
 ```sh
 bash -c 'set -e; script=$(curl -fsSL https://raw.githubusercontent.com/AkitoYamashita/slnk/main/setup_slnk.sh); bash -c "$script" -- "$@"' --
-# 配置先・バージョンを明示する場合
-bash -c 'set -e; script=$(curl -fsSL https://raw.githubusercontent.com/AkitoYamashita/slnk/main/setup_slnk.sh); bash -c "$script" -- "$@"' -- "$HOME/tools/bin" 0.2.0
+# 配置先を明示する場合（バージョン省略で最新Release）
+bash -c 'set -e; script=$(curl -fsSL https://raw.githubusercontent.com/AkitoYamashita/slnk/main/setup_slnk.sh); bash -c "$script" -- "$@"' -- "$HOME/tools/bin"
 ```
 
 取得に失敗した場合はスクリプトを実行しません。URLの`main`はスクリプトの取得元で、バイナリはReleaseから取得します。
@@ -65,7 +64,7 @@ bash -c 'set -e; script=$(curl -fsSL https://raw.githubusercontent.com/AkitoYama
 
 ダウンロード元を変更する場合はPowerShellの`-Repository owner/repository`、shの第3引数で指定します。
 初回Releaseが未公開、または対応するアーカイブがない場合は失敗し、ソースビルドには切り替えません。
-対応はWindows x64、Linux x64（glibc）、macOS Intel/Apple Siliconです。
+対応はWindows x64、Linux x64、macOS Intel/Apple Siliconです。
 Unix版はBash・curl・tarと、sha256sumまたはshasumを使用します。
 WindowsのGit Bashからも`bash setup_slnk.sh`で実行できます。配置先をWindows形式へ変換してPowerShell版へ渡し、Windows用の`slnk.exe`だけを配置します。
 
@@ -138,58 +137,82 @@ installの既存パス競合は保持して通知するため、それだけで�
 
 ## 開発と配布
 
+Go 1.25.6以上でビルド・テストできます。アプリのバージョンは[`VERSION`](VERSION)だけで管理します。通常のリリース更新で変更するファイルはこれだけです。
+Goのバージョン制約と依存は`go.mod`、依存の検証値は`go.sum`で管理します。
+
 ```sh
-cargo test --locked --all-targets
-cargo fmt --all -- --check
-cargo clippy --locked --all-targets -- -D warnings
+go test -mod=readonly ./...
+go vet -mod=readonly ./...
+gofmt -w *.go ci/package/*.go
 ```
 
-テストは一時ディレクトリだけを操作します。Windowsではリンク作成権限が必要で、権限不足をスキップしません。
-CIの`Test & build`は各OSのテストと配布バイナリ作成を行います。
-`Test — Rust minimum version`はソースからビルドする利用者のためにRust 1.85.0での互換性を確認し、配布物は作りません。
-完成したバイナリの利用にはRustは不要です。
+テストは一時ディレクトリだけを操作します。Windowsのネイティブシンボリックリンクテストにはリンク作成権限が必要で、権限不足をスキップしません。
+それとは別に、権限不足エラーを与えてジャンクション・ハードリンクへの切り替えを検証します。開発者モードやレジストリは変更しません。
 
-| Job | Release Asset（v0.1.0の例） |
+CIの`Test & build`は最新安定版Goで各OSのテストと配布バイナリ作成を行います。
+`Test — Minimum Go version`は`go.mod`に記載したGoでWindows/Linuxの互換性を確認し、配布物は作りません。
+配布ビルドは`CGO_ENABLED=0`で、Cコンパイラや外部のCランタイムに依存しません。
+
+| Job | Release Asset（`<version>`は`VERSION`の値） |
 | --- | --- |
-| Test & build — Windows x64 | `slnk-v0.1.0-windows-x64.zip` |
-| Test & build — Linux x64 | `slnk-v0.1.0-linux-x64.tar.gz` |
-| Test & build — Mac Intel | `slnk-v0.1.0-mac-intel.tar.gz` |
-| Test & build — Mac Apple Silicon | `slnk-v0.1.0-mac-apple-silicon.tar.gz` |
+| Test & build — Windows x64 | `slnk-v<version>-windows-x64.zip` |
+| Test & build — Linux x64 | `slnk-v<version>-linux-x64.tar.gz` |
+| Test & build — Mac Intel | `slnk-v<version>-mac-intel.tar.gz` |
+| Test & build — Mac Apple Silicon | `slnk-v<version>-mac-apple-silicon.tar.gz` |
 
 各Assetに`.sha256`を付けたチェックサムを添付します。中の実行ファイル名は`slnk.exe`または`slnk`です。
-各OSの実行結果はActionsで確認してください。ローカルで行った他OS向けの型検査は、実機テストとは区別します。
+各OSの実行結果はActionsで確認してください。他OS向けのクロスビルド成功は、そのOS上での実行テストとは区別します。
 
 ### リリース手順
 
 このディレクトリを独立したリポジトリのルートとして扱います。
-`.tools/`、`target/`、`dist/`、個人用`slnk.yaml`は公開対象外です。
+`.tools/`、`dist/`、ビルドしたバイナリ、個人用`slnk.yaml`は公開対象外です。
 
-1. Cargo.tomlのversionとCargo.lockを更新・コミットし、各OSのCI成功を確認する。
-2. そのコミットにversionと一致するタグ（例: `v0.1.0`）を付けてpushする。
+1. `VERSION`を更新する。依存を変更した場合は`go.mod`・`go.sum`も更新し、コミットしてCIを確認する。
+2. そのコミットに`VERSION`から作ったタグを付けてpushする。
 3. `Release`が全OSのテスト・ビルドに成功したら、アーカイブ・チェックサム付きのReleaseを自動公開する。
 
-タグはCargo.tomlのversionと一致する必要があり、不一致やCI失敗時は公開しません。
-この変更は変更後のワークフローを含むコミットに付けた新しいタグから適用されます。
-既存の下書きは自動公開せず、既存Releaseも自動上書きしません。crates.ioには公開せず、`publish = false`を維持します。
-配布対象はWindows x64/MSVC、Linux x64/glibc、macOS Intel/Apple Siliconです。
-Linux版はAlpine向けではなく、Windows/Linux ARM64は配布対象外です。
-macOSのデプロイメントターゲットは11.0ですが、最古のOSでの動作検証を保証するものではありません。
-コード署名・Apple公証は未設定です。
-
-手元で配布物を作る場合（Windows MSVCの例）:
+コミット済みの`VERSION`からタグを作る例:
 
 ```powershell
-cargo +stable build --locked --release --target x86_64-pc-windows-msvc
-./ci/package.ps1 -Target x86_64-pc-windows-msvc -Tag v0.1.0
+$tag = 'v' + (Get-Content -Raw VERSION).Trim()
+git tag $tag
+git push origin $tag
 ```
 
-パッケージングにはPowerShellと、Unixではtarが必要です。`dist/`にアーカイブとSHA-256ファイルを生成します。
-依存クレート・Rust標準ライブラリの通知を同梱し、不足するライセンス文書があれば失敗させます。
-依存やリンカーを変更したときは、必要な配布通知も確認してください。
+```sh
+tag="v$(tr -d '\r\n' < VERSION)"
+git tag "$tag"
+git push origin "$tag"
+```
 
-このバージョンの対象はリンク管理です。パッケージのダウンロード・インストール機能は含みません。
+本体のバージョン表示・配布名・テスト用バージョンは`VERSION`を参照します。
+セットアップは`VERSION`を参照せず、GitHubの最新公開Releaseを取得します。未公開の版へ先に更新しても導入先は変わりません。
+特定の公開版を選ぶ場合だけ、PowerShellの`-Version`またはshの第2引数で指定します。
+既存バイナリがあれば従来通りSKIPし、自動更新や上書きはしません。
+
+タグが`VERSION`と不一致、またはCI失敗の場合は公開しません。
+既存のReleaseは自動上書きしません。配布対象はWindows x64、Linux x64、macOS Intel/Apple Siliconです。
+Windows/Linux ARM64は配布対象外です。実行可能な最小OSバージョンは配布に使用するGoにも依存します。
+コード署名・Apple公証は未設定です。
+
+手元で配布物を作る場合（リポジトリルートで実行）:
+
+```sh
+go run -mod=readonly ./ci/package -os windows -arch amd64
+go run -mod=readonly ./ci/package -os linux -arch amd64
+go run -mod=readonly ./ci/package -os darwin -arch amd64
+go run -mod=readonly ./ci/package -os darwin -arch arm64
+```
+
+`-tag`を省略すると`VERSION`の値で作成します。CIではpushされたタグを渡して一致を検証します。
+ビルドからZIP/tar.gz・SHA-256の生成までGoだけで行い、`dist/`に保存します。
+配布対象の依存モジュールとGo標準ライブラリのライセンス・通知を同梱し、必要な文書がなければ失敗させます。
+セットアップはそのアーカイブからバイナリだけを配置します。
+
+このバージョンの本体機能はリンク管理です。任意のパッケージをダウンロード・インストールする機能は含みません。
 
 ## ライセンス
 
-slnkは[MIT License](LICENSE)で公開します。依存クレートにはそれぞれのライセンスが適用されます。
-配布アーカイブには依存クレートのライセンス文書を`THIRD_PARTY_LICENSES.txt`として同梱します。
+slnkは[MIT License](LICENSE)で公開します。依存モジュールにはそれぞれのライセンスが適用されます。
+配布アーカイブには依存モジュール・Goのライセンス文書を`THIRD_PARTY_LICENSES.txt`として同梱します。

@@ -2,16 +2,18 @@
 set -euo pipefail
 # 通信を模擬し、一時ディレクトリだけで検証する。
 root=$(cd "$(dirname "$0")/.." && pwd)
+# テストの版はVERSIONに追従し、公開Releaseとは独立した模擬データを使う。
+export FIXTURE_VERSION="$(tr -d '\r\n' < "$root/VERSION")"
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 export FIXTURE="$tmp" BAD_HASH=0 SETUP_SOURCE="$root/setup_slnk.sh"
-mkdir -p "$tmp/mock" "$tmp/source/slnk-v0.1.0-linux-x64/rust-licenses"
-bundle="$tmp/source/slnk-v0.1.0-linux-x64"
-for file in slnk LICENSE THIRD_PARTY_LICENSES.txt RUST_COPYRIGHT.html rust-licenses/MIT; do
+mkdir -p "$tmp/mock" "$tmp/source/slnk-v${FIXTURE_VERSION}-linux-x64/extra-docs"
+bundle="$tmp/source/slnk-v${FIXTURE_VERSION}-linux-x64"
+for file in slnk LICENSE THIRD_PARTY_LICENSES.txt README.md extra-docs/MIT; do
     echo fixture > "$bundle/$file"
 done
 printf '#!/bin/sh\necho fixture\n' > "$bundle/slnk"
-tar -czf "$tmp/source.tar.gz" -C "$tmp/source" slnk-v0.1.0-linux-x64
+tar -czf "$tmp/source.tar.gz" -C "$tmp/source" "slnk-v${FIXTURE_VERSION}-linux-x64"
 cat > "$tmp/mock/uname" <<'MOCK'
 #!/usr/bin/env bash
 case "$1" in -s) echo Linux;; -m) echo x86_64;; esac
@@ -33,12 +35,12 @@ if [[ "$url" == https://raw.githubusercontent.com/AkitoYamashita/slnk/main/setup
 fi
 echo download >> "$FIXTURE/calls"
 case "$url" in
-    */latest) printf 'https://github.com/AkitoYamashita/slnk/releases/tag/v0.1.0';;
+    */latest) printf '%s' "https://github.com/AkitoYamashita/slnk/releases/tag/v${FIXTURE_VERSION}";;
     *.sha256)
         if [[ "$BAD_HASH" == 1 ]]; then hash=$(printf '%064d' 0)
         elif command -v sha256sum >/dev/null; then hash=$(sha256sum "$FIXTURE/source.tar.gz"); hash=${hash%% *}
         else hash=$(shasum -a 256 "$FIXTURE/source.tar.gz"); hash=${hash%% *}; fi
-        printf '%s  slnk-v0.1.0-linux-x64.tar.gz\n' "$hash" > "$out";;
+        printf '%s  %s\n' "$hash" "slnk-v${FIXTURE_VERSION}-linux-x64.tar.gz" > "$out";;
     *) cp "$FIXTURE/source.tar.gz" "$out";;
 esac
 MOCK
@@ -56,7 +58,7 @@ bash "$root/setup_slnk.sh" "$tmp/path-skip"
 [[ $(wc -l < "$tmp/calls") -eq 3 ]]
 rm "$tmp/mock/slnk"
 export BAD_HASH=1
-if bash "$root/setup_slnk.sh" "$tmp/bad" 0.1.0; then echo 'Bad checksum accepted' >&2; exit 1; fi
+if bash "$root/setup_slnk.sh" "$tmp/bad" "$FIXTURE_VERSION"; then echo 'Bad checksum accepted' >&2; exit 1; fi
 [[ ! -e "$tmp/bad/slnk" ]]
 echo '[ok] Bash installer tests'
 
@@ -83,10 +85,10 @@ powershell.exe() {
     return "${PS_TEST_EXIT:-0}"
 }
 export -f cygpath powershell.exe
-bash "$root/setup_slnk.sh" "$tmp/windows bin" 0.2.0
+bash "$root/setup_slnk.sh" "$tmp/windows bin" "$FIXTURE_VERSION"
 [[ $(sed -n '4p' "$tmp/powershell-args") == '-File' ]]
 [[ $(sed -n '7p' "$tmp/powershell-args") == "C:/converted$tmp/windows bin" ]]
-[[ $(sed -n '9p' "$tmp/powershell-args") == '0.2.0' ]]
+[[ $(sed -n '9p' "$tmp/powershell-args") == "$FIXTURE_VERSION" ]]
 [[ $(sed -n '11p' "$tmp/powershell-args") == 'AkitoYamashita/slnk' ]]
 export PS_TEST_EXIT=23
 if bash "$root/setup_slnk.sh" "$tmp/windows fail"; then

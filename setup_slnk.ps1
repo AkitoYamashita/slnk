@@ -1,4 +1,4 @@
-﻿# 配置先の既定値は ~/bin。例: .\setup_slnk.ps1 -InstallDir 'D:\tools\bin' -Version '0.1.0'
+﻿# 配置先の既定値は ~/bin。例: .\setup_slnk.ps1 -InstallDir 'D:\tools\bin' -Version 'latest'
 # 既存ファイルまたはPATH上のslnkがあれば保持してSKIPする。昇格・PATH変更はしない。
 param(
     [string]$InstallDir = (Join-Path $HOME 'bin'),

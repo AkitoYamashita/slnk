@@ -4,3 +4,6 @@
 /slnk.yaml
 *.local.*
 .DS_Store
+
+/slnk
+/slnk.exe

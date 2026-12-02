@@ -1,0 +1,74 @@
+package main
+
+import (
+	_ "embed"
+	"fmt"
+	"io"
+	"os"
+	"runtime"
+	"strings"
+
+	"golang.org/x/term"
+)
+
+//go:embed VERSION
+var versionText string
+
+func main() { os.Exit(run(os.Args[1:], os.Stdout, os.Stderr)) }
+
+func run(args []string, out, stderr io.Writer) int {
+	ok, err := runCommand(args, out)
+	if err != nil {
+		fmt.Fprintln(stderr, "❌", err)
+		return 1
+	}
+	if !ok {
+		return 1
+	}
+	return 0
+}
+
+func runCommand(args []string, out io.Writer) (bool, error) {
+	o, err := parseOptions(args)
+	if err != nil {
+		return false, err
+	}
+	if o.Version {
+		_, err = fmt.Fprintf(out, "slnk %s\n", strings.TrimSpace(versionText))
+		return true, err
+	}
+	if o.Help {
+		_, err = fmt.Fprintln(out, "Usage: slnk [status|install|uninstall] [-f] [group] [--config PATH]\nVersion: slnk version / slnk --version / slnk -V\nDefault config: ./slnk.yaml (current working directory)\nGroup omitted: all groups. -f: uninstall only (deletes existing data).\nOS overrides: src@windows / via@mac / dest@linux\nRelative paths are resolved from the current working directory.")
+		return true, err
+	}
+	home, err := homeDir()
+	if err != nil {
+		return false, err
+	}
+	config := o.Config
+	if !o.HasConfig {
+		config = "slnk.yaml"
+	}
+	config = expandPath(config, home)
+	data, err := os.ReadFile(config)
+	if err != nil {
+		return false, fmt.Errorf("cannot read config %s: %w", config, err)
+	}
+	platform := runtime.GOOS
+	if platform == "darwin" {
+		platform = "mac"
+	}
+	entries, err := parseConfig(data, platform, home, o.Group, o.HasGroup)
+	if err != nil {
+		return false, err
+	}
+	cwd, err := os.Getwd()
+	if err != nil {
+		return false, err
+	}
+	color := false
+	if f, ok := out.(*os.File); ok {
+		color = term.IsTerminal(int(f.Fd()))
+	}
+	return execute(entries, o.Action, o.Force, home, cwd, out, color)
+}

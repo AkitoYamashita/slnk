@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# 配置先の既定値は ~/bin。例: bash setup_slnk.sh "$HOME/tools/bin" 0.1.0
+# 配置先の既定値は ~/bin。例: bash setup_slnk.sh "$HOME/tools/bin" latest
 
 install_dir="${1:-$HOME/bin}"
 version="${2:-latest}"

@@ -1,0 +1,157 @@
+package main
+
+import (
+	"errors"
+	"io"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"golang.org/x/sys/windows"
+)
+
+func fallback(t *testing.T, target, link string) {
+	t.Helper()
+	must(t, os.MkdirAll(filepath.Dir(link), 0755))
+	must(t, windowsLinkResult(target, link, windows.ERROR_PRIVILEGE_NOT_HELD))
+}
+func TestWindowsFallbackLifecycle(t *testing.T) {
+	for _, directory := range []bool{false, true} {
+		for _, force := range []bool{false, true} {
+			home := t.TempDir()
+			e := testEntry(home, true)
+			data := e.Src
+			if directory {
+				data = filepath.Join(e.Src, "keep")
+			}
+			write(t, data, "safe")
+			fallback(t, e.Src, e.Via)
+			fallback(t, e.Via, e.Dest)
+			if directory && !isJunction(e.Dest) {
+				t.Fatal("not junction")
+			}
+			execTest(t, []entry{e}, install, false, home)
+			if !execTest(t, []entry{e}, status, false, home) {
+				t.Fatal("fallback unhealthy")
+			}
+			execTest(t, []entry{e}, uninstall, force, home)
+			missing(t, e.Dest)
+			missing(t, e.Via)
+			if read(t, data) != "safe" {
+				t.Fatal("source changed")
+			}
+		}
+	}
+}
+func TestWindowsFallbackOnlyPrivilegeError(t *testing.T) {
+	home := t.TempDir()
+	e := testEntry(home, false)
+	write(t, e.Src, "safe")
+	err := windowsLinkResult(e.Src, e.Dest, windows.ERROR_ACCESS_DENIED)
+	if !errors.Is(err, windows.ERROR_ACCESS_DENIED) {
+		t.Fatal(err)
+	}
+	missing(t, e.Dest)
+	write(t, e.Dest, "existing")
+	if windowsLinkResult(e.Src, e.Dest, windows.ERROR_PRIVILEGE_NOT_HELD) == nil {
+		t.Fatal("overwrote destination")
+	}
+	if read(t, e.Dest) != "existing" {
+		t.Fatal("changed file")
+	}
+}
+func TestWindowsReplacedHardlinkSource(t *testing.T) {
+	home := t.TempDir()
+	e := testEntry(home, false)
+	write(t, e.Src, "same")
+	write(t, e.Dest, "same")
+	if matchesLink(e.Dest, e.Src) || matchesLink(e.Src, e.Src) {
+		t.Fatal("false match")
+	}
+	must(t, os.Remove(e.Dest))
+	fallback(t, e.Src, e.Dest)
+	must(t, os.Remove(e.Src))
+	write(t, e.Src, "replacement")
+	if execTest(t, []entry{e}, status, false, home) {
+		t.Fatal("replacement healthy")
+	}
+	execTest(t, []entry{e}, uninstall, false, home)
+	if read(t, e.Dest) != "same" {
+		t.Fatal("old link removed")
+	}
+}
+func TestWindowsDanglingJunctionRemoval(t *testing.T) {
+	home := t.TempDir()
+	e := testEntry(home, false)
+	must(t, os.Mkdir(e.Src, 0755))
+	fallback(t, e.Src, e.Dest)
+	must(t, os.Remove(e.Src))
+	execTest(t, []entry{e}, uninstall, false, home)
+	missing(t, e.Dest)
+}
+func TestWindowsNestedJunctionNotTraversed(t *testing.T) {
+	home := t.TempDir()
+	e := testEntry(home, false)
+	write(t, e.Src, "source")
+	keep := filepath.Join(home, "keep")
+	write(t, filepath.Join(keep, "file"), "safe")
+	must(t, os.MkdirAll(e.Dest, 0755))
+	fallback(t, keep, filepath.Join(e.Dest, "junction"))
+	execTest(t, []entry{e}, uninstall, true, home)
+	if read(t, filepath.Join(keep, "file")) != "safe" {
+		t.Fatal("traversed junction")
+	}
+}
+func TestWindowsSourceSelfPreserved(t *testing.T) {
+	home := t.TempDir()
+	e := testEntry(home, false)
+	write(t, e.Src, "safe")
+	e.Dest = e.Src
+	_, err := execute([]entry{e}, uninstall, false, home, home, io.Discard, false)
+	must(t, err)
+	if read(t, e.Src) != "safe" {
+		t.Fatal("removed source")
+	}
+}
+
+func TestWindowsForceProtectsDirectoryCaseVariants(t *testing.T) {
+	root := t.TempDir()
+	home := filepath.Join(root, "ProtectedHome")
+	cwd := filepath.Join(root, "ProtectedWork")
+	must(t, os.Mkdir(home, 0755))
+	must(t, os.Mkdir(cwd, 0755))
+	source := filepath.Join(root, "outside-source")
+	write(t, source, "source")
+	for _, protected := range []string{home, cwd} {
+		for _, via := range []bool{false, true} {
+			e := entry{Group: "test", Src: source, Dest: filepath.Join(root, "destination")}
+			if via {
+				e.Via = strings.ToUpper(protected)
+			} else {
+				e.Dest = strings.ToUpper(protected)
+			}
+			// 削除は実行せず、事前検証だけで拒否することを確認する。
+			if err := validateForce([]entry{e}, home, cwd); err == nil {
+				t.Fatalf("protected directory accepted: %+v", e)
+			}
+		}
+	}
+}
+
+func TestWindowsForceCanRemoveJunctionToProtectedDirectory(t *testing.T) {
+	root := t.TempDir()
+	home := filepath.Join(root, "ProtectedHome")
+	write(t, filepath.Join(home, "keep"), "safe")
+	source := filepath.Join(root, "outside-source")
+	write(t, source, "source")
+	dest := filepath.Join(root, "junction")
+	fallback(t, home, dest)
+	e := entry{Group: "test", Src: source, Dest: dest}
+	_, err := execute([]entry{e}, uninstall, true, home, root, io.Discard, false)
+	must(t, err)
+	missing(t, dest)
+	if read(t, filepath.Join(home, "keep")) != "safe" {
+		t.Fatal("protected contents changed")
+	}
+}

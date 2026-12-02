@@ -1,6 +1,8 @@
 ﻿# ネットワークと実ユーザーのbinを使わず、セットアップの振る舞いを検証する。
 $ErrorActionPreference = 'Stop'
 $setup = Join-Path (Split-Path -Parent $PSScriptRoot) 'setup_slnk.ps1'
+# テスト用アーカイブの版もVERSIONから取得する。実際のReleaseへの通信はしない。
+$fixtureVersion = [IO.File]::ReadAllText((Join-Path (Split-Path -Parent $PSScriptRoot) 'VERSION')).Trim()
 $temp = Join-Path ([IO.Path]::GetTempPath()) ('slnk-setup-test-' + [guid]::NewGuid().ToString('N'))
 $oldArch = $env:PROCESSOR_ARCHITECTURE
 $oldArch64 = $env:PROCESSOR_ARCHITEW6432
@@ -22,20 +24,20 @@ function Invoke-RestMethod {
     if ($Uri -eq 'https://raw.githubusercontent.com/AkitoYamashita/slnk/main/setup_slnk.ps1') {
         return [IO.File]::ReadAllText($setup)
     }
-    return @{ tag_name = 'v0.1.0' }
+    return @{ tag_name = "v$fixtureVersion" }
 }
 function Invoke-WebRequest {
     param([switch]$UseBasicParsing, $Uri, $OutFile)
     $global:SlnkSetupTestDownloads++
     if ($Uri.EndsWith('.sha256')) {
         $hash = if ($global:SlnkSetupTestBadHash) { '0' * 64 } else { (Get-FileHash "$temp/source.zip").Hash }
-        [IO.File]::WriteAllText($OutFile, "$hash  slnk-v0.1.0-windows-x64.zip`n")
+        [IO.File]::WriteAllText($OutFile, "$hash  slnk-v${fixtureVersion}-windows-x64.zip`n")
     } else { Copy-Item "$temp/source.zip" $OutFile }
 }
 try {
-    $bundle = "$temp/slnk-v0.1.0-windows-x64"
-    [IO.Directory]::CreateDirectory("$bundle/rust-licenses") | Out-Null
-    foreach ($name in @('slnk.exe','LICENSE','THIRD_PARTY_LICENSES.txt','RUST_COPYRIGHT.html','rust-licenses/MIT')) {
+    $bundle = "$temp/slnk-v${fixtureVersion}-windows-x64"
+    [IO.Directory]::CreateDirectory("$bundle/extra-docs") | Out-Null
+    foreach ($name in @('slnk.exe','LICENSE','THIRD_PARTY_LICENSES.txt','README.md','extra-docs/MIT')) {
         [IO.File]::WriteAllText("$bundle/$name", 'fixture')
     }
     Compress-Archive $bundle "$temp/source.zip"
@@ -50,7 +52,7 @@ try {
     $global:SlnkSetupTestOnPath = $false
     $global:SlnkSetupTestBadHash = $true
     $failed = $false
-    try { & $setup -InstallDir "$temp/bad" -Version 0.1.0 } catch { $failed = $_ -match 'SHA-256 mismatch' }
+    try { & $setup -InstallDir "$temp/bad" -Version $fixtureVersion } catch { $failed = $_ -match 'SHA-256 mismatch' }
     if (-not $failed -or (Test-Path "$temp/bad/slnk.exe")) { throw 'Bad checksum was not rejected' }
     Write-Output '[ok] PowerShell installer tests'
 } finally {
