@@ -96,9 +96,39 @@ slnk bootstrap --run
 `slnk bootstrap`コマンドはバイナリに同梱した`bootstrap/`配下の内容を、カレントディレクトリの`bootstrap/`へ復元します。
 既存ファイルはSKIPして編集内容を保持します。`--run`オプションは復元後のスクリプト（保持した編集内容を含む）を実行します。
 
-最新Releaseの配布物を使い、Pythonは`PYTHON_SERIES` / `$PythonSeries`で指定した系列のランタイム一式を配置します。
+既定の一括導入はtask・makers・yqです。Bash側ではRelease情報の解析用にjqも導入します。`bootstrap --run`およびbootstrapスクリプトを展開そのまま実行が可能です。Pythonは必要な場合だけ、下記の個別setup例で導入します。
 Pythonにはpython-build-standaloneの配布物を使用します。配置先やPATHに既存ツールがあればSKIPし、自動更新しません。
 
 導入物は`bootstrap/`外に配置されるため、完了後にこのディレクトリを削除できます。
 実際に使う設定は`slnk-example.yaml`を外へコピーして編集してください。
 必要になったら再度`bootstrap`で生成できますが、削除したスクリプトの独自編集は復元されません。
+
+### 個別セットアップ
+
+`bootstrap.sh` / `bootstrap.ps1`は導入先の設定・ディレクトリ作成と、各`setup_*`の呼び出しだけを担当します。
+各setupへ配置先`~/bin`を明示的に渡します。Pythonのランタイム一式は指定先の`python/`に配置します。
+取得と展開は個別setupから、スクリプトの親ディレクトリにある`slnk` / `slnk.exe`を使います。
+各`setup_*`は共通スクリプトを読み込まず、単独のファイルで動作します（親ディレクトリのslnkは必要）。bootstrapはそれらを呼ぶプリセットです。
+
+```bash
+bash ./bootstrap/setup_task.sh "$HOME/bin"
+bash ./bootstrap/setup_jq.sh "$HOME/bin"
+bash ./bootstrap/setup_makers.sh "$HOME/bin" "$HOME/bin/jq"
+bash ./bootstrap/setup_yq.sh "$HOME/bin"
+# 任意：Pythonが必要な場合のみ（ランタイムは~/bin/pythonへ配置）
+bash ./bootstrap/setup_python.sh "$HOME/bin" 3.13 "$HOME/bin/jq"
+```
+
+```powershell
+.\bootstrap\setup_task.ps1 -InstallDir "$HOME/bin"
+.\bootstrap\setup_makers.ps1 -InstallDir "$HOME/bin"
+.\bootstrap\setup_yq.ps1 -InstallDir "$HOME/bin"
+# 任意：Pythonが必要な場合のみ（ランタイムは~/bin/pythonへ配置）
+.\bootstrap\setup_python.ps1 -InstallDir "$HOME/bin" -PythonSeries 3.13
+```
+
+個別setupは確認プロンプトを出さず、指定ツールだけを処理します。既存のファイルやコマンドはSKIPし、PATHを変更しません。
+Unixのmakers/Python用setupはRelease検索にjqを使います。個別実行時は先にsetup_jqを実行してください。
+Bashの一括bootstrapではjqを先に呼び出し、そのパスを渡します。Windowsのプリセットにjq導入は含みません。
+Git Bash/Cygwinの個別setup.shも、対応するPS1なしでWindows用ツールを配置できます。
+`setup_make.*`は個別用として保持し、一括bootstrapからは呼び出しません。

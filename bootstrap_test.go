@@ -60,35 +60,6 @@ func TestBootstrapRunner(t *testing.T) {
 		}
 	}
 }
-func TestBootstrapScriptDecline(t *testing.T) {
-	dir := filepath.Join(t.TempDir(), "bootstrap")
-	if err := restoreBootstrap(dir, io.Discard); err != nil {
-		t.Fatal(err)
-	}
-	name := "slnk"
-	if runtime.GOOS == "windows" {
-		name += ".exe"
-	}
-	if err := os.WriteFile(filepath.Join(filepath.Dir(dir), name), []byte("fixture"), 0755); err != nil {
-		t.Fatal(err)
-	}
-	cmd := bootstrapProcess(runtime.GOOS, dir)
-	cmd.Stdin = strings.NewReader("n\n")
-	output, err := cmd.CombinedOutput()
-	if err != nil {
-		t.Fatalf("%v\n%s", err, output)
-	}
-	if !strings.Contains(string(output), "[SKIP] cancelled") {
-		t.Fatal(string(output))
-	}
-	files, err := os.ReadDir(dir)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(files) != 3 {
-		t.Fatal("decline created files", files)
-	}
-}
 func TestBootstrapShellSyntax(t *testing.T) {
 	bash := "bash"
 	if runtime.GOOS == "windows" {
@@ -133,31 +104,39 @@ func TestBootstrapMockInstall(t *testing.T) {
 				fake = mockSlnkPowerShell
 			}
 			scriptPath := filepath.Join(dir, filename)
-			content, err := os.ReadFile(scriptPath)
+			bin := filepath.ToSlash(filepath.Join(base, "tools"))
+			py := filepath.Join(bin, "python")
+			files, err := os.ReadDir(dir)
 			if err != nil {
 				t.Fatal(err)
 			}
-			script := string(content)
-			if windows {
-				script = strings.Replace(script, "'slnk.exe'", "'slnk.ps1'", 1)
-			}
-			if runtime.GOOS == "windows" && !windows {
-				script = strings.Replace(script, "set -euo pipefail", "set -euo pipefail\nuname() { case \"$1\" in -s) echo Linux;; -m) echo x86_64;; esac; }", 1)
-			}
-			bin := filepath.ToSlash(filepath.Join(base, "tools"))
-			py := filepath.ToSlash(filepath.Join(base, "python"))
-			script = strings.ReplaceAll(script, "$HOME/bin/python", py)
-			script = strings.ReplaceAll(script, "$HOME/bin", bin)
-			script = strings.ReplaceAll(script, "$HOME/tools/python", py)
-			// Ignore the host's installed tools; destination-based SKIP remains exercised.
-			if windows {
-				script = strings.ReplaceAll(script, "$command = Get-Command $Name -CommandType Application -ErrorAction SilentlyContinue", "$command = $null")
-				script = strings.ReplaceAll(script, "$python = Get-Command python.exe -CommandType Application -ErrorAction SilentlyContinue", "$python = $null")
-			} else {
-				script = strings.ReplaceAll(script, `found=$(command -v "$name" || true)`, `found=''`)
-			}
-			if err := os.WriteFile(scriptPath, []byte(script), 0755); err != nil {
-				t.Fatal(err)
+			for _, file := range files {
+				if !strings.HasSuffix(file.Name(), ".sh") && !strings.HasSuffix(file.Name(), ".ps1") {
+					continue
+				}
+				p := filepath.Join(dir, file.Name())
+				content, err := os.ReadFile(p)
+				if err != nil {
+					t.Fatal(err)
+				}
+				script := string(content)
+				if windows {
+					script = strings.Replace(script, "'slnk.exe'", "'slnk.ps1'", 1)
+				}
+				if runtime.GOOS == "windows" && !windows {
+					script = strings.Replace(script, "set -euo pipefail", "set -euo pipefail\nuname() { case \"$1\" in -s) echo Linux;; -m) echo x86_64;; esac; }", 1)
+				}
+				script = strings.ReplaceAll(script, "$HOME/bin", bin)
+				// Ignore host tools; retain destination-based SKIP checks.
+				if windows {
+					script = strings.ReplaceAll(script, "$command = Get-Command $Name -CommandType Application -ErrorAction SilentlyContinue", "$command = $null")
+					script = strings.ReplaceAll(script, "$python = Get-Command python.exe -CommandType Application -ErrorAction SilentlyContinue", "$python = $null")
+				} else {
+					script = strings.ReplaceAll(script, `found=$(command -v "$name" || true)`, `found=''`)
+				}
+				if err := os.WriteFile(p, []byte(script), 0755); err != nil {
+					t.Fatal(err)
+				}
 			}
 			fakePath := filepath.Join(base, fakeName)
 			if err := os.WriteFile(fakePath, []byte(fake), 0755); err != nil {
@@ -171,36 +150,88 @@ func TestBootstrapMockInstall(t *testing.T) {
 				} else {
 					cmd = exec.Command(shell, filepath.ToSlash(scriptPath))
 				}
-				cmd.Stdin = strings.NewReader(input + "\n")
+				cmd.Stdin = strings.NewReader(input)
 				b, err := cmd.CombinedOutput()
 				if err != nil {
 					t.Fatalf("%v\n%s", err, b)
 				}
 				return string(b)
 			}
-			invoke("y")
+			invoke("")
 			suffix := ""
 			pythonPath := filepath.Join(py, "bin", "python3")
 			if windows {
 				suffix = ".exe"
 				pythonPath = filepath.Join(py, "python.exe")
 			}
-			for _, name := range []string{"task", "makers", "jq", "yq"} {
+			tools := []string{"task", "makers", "yq"}
+			if !windows {
+				tools = append(tools, "jq")
+			}
+			for _, name := range tools {
 				if _, err := os.Stat(filepath.Join(bin, name+suffix)); err != nil {
 					t.Fatal(err)
 				}
 			}
+			if _, err := os.Stat(pythonPath); !os.IsNotExist(err) {
+				t.Fatal("bootstrap must not install Python", err)
+			}
+			if windows {
+				if _, err := os.Lstat(filepath.Join(bin, "jq.exe")); !os.IsNotExist(err) {
+					t.Fatal("Windows bootstrap must not install jq", err)
+				}
+			}
+			// Python remains available as an explicit, optional setup.
+			preset := scriptPath
+			pythonScript := "setup_python.sh"
+			if windows {
+				pythonScript = "setup_python.ps1"
+			}
+			scriptPath = filepath.Join(dir, pythonScript)
+			if got := invoke(""); !strings.Contains(got, "[ok] installed:") {
+				t.Fatal(got)
+			}
 			if _, err := os.Stat(pythonPath); err != nil {
 				t.Fatal(err)
 			}
-			if got := invoke("y"); strings.Contains(got, "[ok] installed:") || strings.Count(got, "[SKIP]") < 5 {
+			scriptPath = preset
+			// The same setup files can be invoked independently after bootstrap.
+			bootstrapPath := scriptPath
+			extension := ".sh"
+			if windows {
+				extension = ".ps1"
+			}
+			for _, tool := range append(append([]string{}, tools...), "python") {
+				isolated := t.TempDir()
+				isolatedScripts := filepath.Join(isolated, "bootstrap")
+				if err := os.Mkdir(isolatedScripts, 0755); err != nil {
+					t.Fatal(err)
+				}
+				content, err := os.ReadFile(filepath.Join(dir, "setup_"+tool+extension))
+				if err != nil {
+					t.Fatal(err)
+				}
+				scriptPath = filepath.Join(isolatedScripts, "setup_"+tool+extension)
+				if err := os.WriteFile(scriptPath, content, 0755); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(filepath.Join(isolated, fakeName), []byte(fake), 0755); err != nil {
+					t.Fatal(err)
+				}
+				if got := invoke(""); !strings.Contains(got, "[SKIP]") || strings.Contains(got, "[ok] installed:") {
+					t.Fatal(got)
+				}
+			}
+			scriptPath = bootstrapPath
+			if got := invoke(""); strings.Contains(got, "[ok] installed:") || strings.Count(got, "[SKIP]") < len(tools) {
 				t.Fatal("second run not idempotent:", got)
 			}
 			entries, err := os.ReadDir(dir)
 			if err != nil {
 				t.Fatal(err)
 			}
-			if len(entries) != 3 {
+			expected, _ := bootstrapFiles.ReadDir("bootstrap")
+			if len(entries) != len(expected) {
 				t.Fatal("temporary downloads remain", entries)
 			}
 		})
