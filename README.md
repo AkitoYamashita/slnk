@@ -1,8 +1,9 @@
 # slnk
 
 YAML設定から、ファイル・ディレクトリのシンボリックリンクを管理するCLIです。  
+タスクランナーなどのパッケージ導入用の機能も組み込まれています。
 
-## インストールコマンド
+## インストールコマンド（Polyglot One-liner）
 
 <!-- install-command -->
 ```text
@@ -12,8 +13,8 @@ echo "\" <# " >/dev/null; bash -c 'set -e; script=$(curl -fsSL https://raw.githu
 
 ### サポート
 
-OS: Windows x64、Linux x64、macOS Intel/Apple Silicon  
-環境: Bash、Zsh、WSL、Git Bash、PowerShell、CommandPrompt
+OS: `Windows x64`、`Linux x64`、`macOS Intel/Apple Silicon`  
+環境: `Bash`、`Zsh`、`WSL`、`Git Bash`、`PowerShell`、`CommandPrompt`
 
 ## 導入
 
@@ -28,13 +29,14 @@ OS: Windows x64、Linux x64、macOS Intel/Apple Silicon
 
 ### Windows向け仕様
 
-[Microsoftの開発者モード設定](https://learn.microsoft.com/en-us/windows/advanced-settings/developer-mode)が有効でシンボリックリンク作成が行える場合はそのまま使用します。権限不足以外のエラーは注釈が表示され、install/statusに有効化コマンド(`.\slnk.exe windows-devmode enable`)を案内し、代わりにジャンクション・ハードリンクを利用します
+[Microsoftの開発者モード設定](https://learn.microsoft.com/en-us/windows/advanced-settings/developer-mode)が有効でシンボリックリンク作成が行える場合はそのまま使用します。  
+権限不足以外のエラーは注釈が表示され、install/statusに有効化コマンド(`.\slnk.exe windows-devmode enable`)を案内し、代わりにジャンクション・ハードリンクを利用します
 
 ## 設定と使い方
 
-[examples/slnk.yaml](examples/slnk.yaml)を参考に、自分のパスを書いた設定を作成してください。
-設定ファイルの既定位置は、実行時のカレントディレクトリにある`slnk.yaml`です。ソースリポジトリやバイナリを
-その場所に置く必要はなく、`--config`で任意の設定ファイルを指定できます。
+[bootstrap/slnk-example.yaml](bootstrap/slnk-example.yaml)を参考に、自分のパスを書いた設定を作成してください。
+設定ファイルの既定位置は、実行時のカレントディレクトリにある`slnk.yaml`です。  
+ソースリポジトリやバイナリをその場所に置く必要はなく、`--config`で任意の設定ファイルを指定できます。  
 サンプルは架空のパスを使っているため、そのままではリンクを作成できません。
 
 ```yaml
@@ -78,3 +80,25 @@ dotfiles:
 [MIT License](LICENSE)  
 依存モジュールにはそれぞれのライセンスが適用されます。  
 配布アーカイブには依存しているライセンス文書を`THIRD_PARTY_LICENSES.txt`として同梱します。
+
+## ダウンロード・展開・初期ツール
+
+```bash
+slnk download https://example.com/tool.zip --output ./tool.zip
+slnk download https://example.com/tool.zip --output ./tool.zip --sha256 <64桁のSHA-256>
+slnk extract ./tool.zip --dest ./tool
+slnk bootstrap
+slnk bootstrap --run
+```
+
+`slnk download`コマンドはHTTP/HTTPSに対応し、既存ファイルを上書きしません。
+`slnk extract`コマンドはZIP・tar・tar.gz・tgzに対応します。外部のcurl・unzip・tarは不要です。
+`slnk bootstrap`コマンドはバイナリに同梱した`bootstrap/`配下の内容を、カレントディレクトリの`bootstrap/`へ復元します。
+既存ファイルはSKIPして編集内容を保持します。`--run`オプションは復元後のスクリプト（保持した編集内容を含む）を実行します。
+
+最新Releaseの配布物を使い、Pythonは`PYTHON_SERIES` / `$PythonSeries`で指定した系列のランタイム一式を配置します。
+Pythonにはpython-build-standaloneの配布物を使用します。配置先やPATHに既存ツールがあればSKIPし、自動更新しません。
+
+導入物は`bootstrap/`外に配置されるため、完了後にこのディレクトリを削除できます。
+実際に使う設定は`slnk-example.yaml`を外へコピーして編集してください。
+必要になったら再度`bootstrap`で生成できますが、削除したスクリプトの独自編集は復元されません。
