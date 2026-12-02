@@ -3,20 +3,21 @@
 YAMLに書いた設定から、ファイル・ディレクトリのシンボリックリンクを管理するCLIです。
 Windows、macOS、Linuxに対応し、Bash・Python・jq・yqを実行時に必要としません。
 
+## インストールコマンド
 
-## インストール
-
-配置したいディレクトリに移動して実行してください。最新の公開Releaseから、カレントディレクトリへバイナリだけを配置します。
-同じ場所に`slnk.exe`（Windows）または`slnk`（macOS/Linux）があれば、上書きせずSKIPします。
-PATHの変更・権限昇格・開発者モード変更はしません。別の場所のバイナリは判定対象にしません。
-
-Windows PowerShell / PowerShell 7 / Git Bash / macOSのzsh / Linux・WSLのbashで、同じ1行を使用します。
+Windows PowerShell / PowerShell 7 / Git Bash / macOSのzsh / Linux・WSL
 
 <!-- install-command -->
 ```text
 echo "\" <# " >/dev/null; bash -c 'set -e; script=$(curl -fsSL https://raw.githubusercontent.com/AkitoYamashita/slnk/main/setup_slnk.sh); bash -c "$script"'; slnk_setup_status=$?; : ' #> > $null; & ([scriptblock]::Create((Invoke-RestMethod "https://raw.githubusercontent.com/AkitoYamashita/slnk/main/setup_slnk.ps1" -ErrorAction Stop).TrimStart([char]0xFEFF))) # '; (exit "$slnk_setup_status")
 ```
 <!-- /install-command -->
+
+## 導入
+
+配置したいディレクトリに移動してインストールコマンドを実行してください。最新の公開Releaseから、カレントディレクトリへバイナリだけを配置します。
+同じ場所に`slnk.exe`（Windows）または`slnk`（macOS/Linux）があれば、上書きせずSKIPします。
+PATHの変更・権限昇格・開発者モード変更はしません。別の場所のバイナリは判定対象にしません。
 
 導入後はPowerShellで `.\slnk.exe`、Bash/zshで `./slnk` を実行します。
 
@@ -81,7 +82,6 @@ Windowsでシンボリックリンク作成権限がない場合、install/statu
 
 `uninstall`には`-f`を付けません。設定と一致するリンクだけを解除し、元データは保持します。
 対象を絞る場合は両コマンドに同じグループ名を指定してください。
-
 
 ### Windowsの代替リンクの制約
 
