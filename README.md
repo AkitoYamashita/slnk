@@ -75,60 +75,83 @@ dotfiles:
 
 状態表示はグループ・`dest -> via -> src`の順で、ホーム配下は`~/`に短縮します。
 
-## ライセンス
+## 初期ツールのセットアップ
 
-[MIT License](LICENSE)  
-依存モジュールにはそれぞれのライセンスが適用されます。  
-配布アーカイブには依存しているライセンス文書を`THIRD_PARTY_LICENSES.txt`として同梱します。
-
-## ダウンロード・展開・初期ツール
+`slnk bootstrap`は、task・makers・jq・yqを導入するスクリプトと設定例を、カレントディレクトリの`bootstrap/`へ展開します。
 
 ```bash
-slnk download https://example.com/tool.zip --output ./tool.zip
-slnk download https://example.com/tool.zip --output ./tool.zip --sha256 <64桁のSHA-256>
-slnk extract ./tool.zip --dest ./tool
-slnk bootstrap
-slnk bootstrap --run
+slnk bootstrap        # 展開のみ。スクリプトを編集してから実行する場合
+slnk bootstrap --run  # 展開後、そのままセットアップを実行
 ```
 
-`slnk download`コマンドはHTTP/HTTPSに対応し、既存ファイルを上書きしません。
-`slnk extract`コマンドはZIP・tar・tar.gz・tgzに対応します。外部のcurl・unzip・tarは不要です。
-`slnk bootstrap`コマンドはバイナリに同梱した`bootstrap/`配下の内容を、カレントディレクトリの`bootstrap/`へ復元します。
-既存ファイルはSKIPして編集内容を保持します。`--run`オプションは復元後のスクリプト（保持した編集内容を含む）を実行します。
+PowerShellでカレントディレクトリの実行ファイルを使う場合は、`slnk`を`.\slnk.exe`に置き換えてください。
+セットアップスクリプトは自身の親ディレクトリにある`slnk` / `slnk.exe`を使うため、その実行ファイルがある場所でbootstrapを展開します。
 
-既定の一括導入はtask・makers・yqです。Bash側ではRelease情報の解析用にjqも導入します。`bootstrap --run`およびbootstrapスクリプトを展開そのまま実行が可能です。Pythonは必要な場合だけ、下記の個別setup例で導入します。
-Pythonにはpython-build-standaloneの配布物を使用します。配置先やPATHに既存ツールがあればSKIPし、自動更新しません。
+`bootstrap.sh` / `bootstrap.ps1`は、導入先のディレクトリを作成し、各`setup_*`へ配置先を渡して呼び出すプリセットです。
+既定の配置先は`~/bin`で、スクリプト先頭の変数を編集して変更できます。実行時のy/n確認やPATHの変更は行いません。
+配置先のファイルやPATH上のコマンドがすでに存在する場合はSKIPし、自動更新しません。
 
-導入物は`bootstrap/`外に配置されるため、完了後にこのディレクトリを削除できます。
-実際に使う設定は`slnk-example.yaml`を外へコピーして編集してください。
-必要になったら再度`bootstrap`で生成できますが、削除したスクリプトの独自編集は復元されません。
+展開後のスクリプトは直接実行することもできます。
 
-### 個別セットアップ
+```bash
+bash ./bootstrap/bootstrap.sh
+```
 
-`bootstrap.sh` / `bootstrap.ps1`は導入先の設定・ディレクトリ作成と、各`setup_*`の呼び出しだけを担当します。
-各setupへ配置先`~/bin`を明示的に渡します。Pythonのランタイム一式は指定先の`python/`に配置します。
-取得と展開は個別setupから、スクリプトの親ディレクトリにある`slnk` / `slnk.exe`を使います。
-各`setup_*`は共通スクリプトを読み込まず、単独のファイルで動作します（親ディレクトリのslnkは必要）。bootstrapはそれらを呼ぶプリセットです。
+```powershell
+.\bootstrap\bootstrap.ps1
+```
+
+`bootstrap`を再実行しても既存ファイルは保持され、`--run`では編集済みのスクリプトが実行されます。
+導入物は`bootstrap/`の外へ配置されるため、完了後はこのディレクトリを削除できます。
+利用する設定例`bootstrap/slnk-example.yaml`や残したい編集内容は、削除前に外へ保存してください。
+必要になれば再生成できますが、削除した独自編集は復元されません。
+
+### ツールを個別に導入する
+
+各`setup_*`は個別に実行できます。取得・展開には親ディレクトリのslnkを使います。
 
 ```bash
 bash ./bootstrap/setup_task.sh "$HOME/bin"
 bash ./bootstrap/setup_jq.sh "$HOME/bin"
 bash ./bootstrap/setup_makers.sh "$HOME/bin" "$HOME/bin/jq"
 bash ./bootstrap/setup_yq.sh "$HOME/bin"
-# 任意：Pythonが必要な場合のみ（ランタイムは~/bin/pythonへ配置）
-bash ./bootstrap/setup_python.sh "$HOME/bin" 3.13 "$HOME/bin/jq"
 ```
 
 ```powershell
 .\bootstrap\setup_task.ps1 -InstallDir "$HOME/bin"
+.\bootstrap\setup_jq.ps1 -InstallDir "$HOME/bin"
 .\bootstrap\setup_makers.ps1 -InstallDir "$HOME/bin"
 .\bootstrap\setup_yq.ps1 -InstallDir "$HOME/bin"
-# 任意：Pythonが必要な場合のみ（ランタイムは~/bin/pythonへ配置）
-.\bootstrap\setup_python.ps1 -InstallDir "$HOME/bin" -PythonSeries 3.13
 ```
 
-個別setupは確認プロンプトを出さず、指定ツールだけを処理します。既存のファイルやコマンドはSKIPし、PATHを変更しません。
-Unixのmakers/Python用setupはRelease検索にjqを使います。個別実行時は先にsetup_jqを実行してください。
-Bashの一括bootstrapではjqを先に呼び出し、そのパスを渡します。Windowsのプリセットにjq導入は含みません。
+Bashのmakers用setupはRelease情報の取得にjqを使うため、先にjqを導入します。一括bootstrapではこの順序で呼び出します。
 Git Bash/Cygwinの個別setup.shも、対応するPS1なしでWindows用ツールを配置できます。
-`setup_make.*`は個別用として保持し、一括bootstrapからは呼び出しません。
+
+## ファイルのダウンロードと展開
+
+`download`はHTTP/HTTPSでファイルを取得し、`extract`はZIP・tar・tar.gz・tgzを展開します。
+外部のcurl・unzip・tarは不要です。既存ファイルは上書きしないため、再取得・再展開には別の保存先を指定してください。
+
+例えば、Windows x64用のPythonランタイムを取得・展開して、そのまま実行できます。
+以下は[python-build-standaloneのPython 3.13.18（20261201）](https://github.com/astral-sh/python-build-standalone/releases/tag/20261201)を使う固定版の例です。
+`slnk.exe`のあるディレクトリでPowerShellを開いて実行します。
+
+```powershell
+.\slnk.exe download 'https://github.com/astral-sh/python-build-standalone/releases/download/20261201/cpython-3.13.18%2B20261201-x86_64-pc-windows-msvc-install_only.tar.gz' --output ./python.tar.gz
+.\slnk.exe extract ./python.tar.gz --dest ./python-runtime
+```
+
+ランタイムは`./python-runtime/python/`に展開されます。PATHを変更せず、その場所から実行できます。
+
+```powershell
+.\python-runtime\python\python.exe --version
+.\python-runtime\python\python.exe -m pip --version
+```
+
+macOS/Linuxでは対応OS・CPUの`install_only.tar.gz`を選び、同じdownload・extractで展開が可能です。
+
+## ライセンス
+
+[MIT License](LICENSE)  
+依存モジュールにはそれぞれのライセンスが適用されます。  
+配布アーカイブには依存しているライセンス文書を`THIRD_PARTY_LICENSES.txt`として同梱します。

@@ -1,5 +1,16 @@
-# 実行前にsrcを自分のファイル・ディレクトリへ変更する。
-# ~/ はホームディレクトリ。相対パスより ~/ または絶対パスを推奨する。
+# slnk.yaml
+
+# ln -s ~/path/to/bin ~/bin
+# ↓ 同じリンクをslnkで設定する場合（src: リンク元、dest: リンクの作成先）
+
+# group:
+#   - src: ~/path/to/bin
+#     dest: ~/bin
+
+bin:
+  - src: ~/path/to/bin
+    dest: ~/bin
+
 dotfiles:
   - src: ~/dotfiles/gitconfig
     dest: ~/.gitconfig

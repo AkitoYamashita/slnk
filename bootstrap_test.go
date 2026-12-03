@@ -105,7 +105,6 @@ func TestBootstrapMockInstall(t *testing.T) {
 			}
 			scriptPath := filepath.Join(dir, filename)
 			bin := filepath.ToSlash(filepath.Join(base, "tools"))
-			py := filepath.Join(bin, "python")
 			files, err := os.ReadDir(dir)
 			if err != nil {
 				t.Fatal(err)
@@ -130,7 +129,6 @@ func TestBootstrapMockInstall(t *testing.T) {
 				// Ignore host tools; retain destination-based SKIP checks.
 				if windows {
 					script = strings.ReplaceAll(script, "$command = Get-Command $Name -CommandType Application -ErrorAction SilentlyContinue", "$command = $null")
-					script = strings.ReplaceAll(script, "$python = Get-Command python.exe -CommandType Application -ErrorAction SilentlyContinue", "$python = $null")
 				} else {
 					script = strings.ReplaceAll(script, `found=$(command -v "$name" || true)`, `found=''`)
 				}
@@ -159,49 +157,22 @@ func TestBootstrapMockInstall(t *testing.T) {
 			}
 			invoke("")
 			suffix := ""
-			pythonPath := filepath.Join(py, "bin", "python3")
 			if windows {
 				suffix = ".exe"
-				pythonPath = filepath.Join(py, "python.exe")
 			}
-			tools := []string{"task", "makers", "yq"}
-			if !windows {
-				tools = append(tools, "jq")
-			}
+			tools := []string{"task", "makers", "jq", "yq"}
 			for _, name := range tools {
 				if _, err := os.Stat(filepath.Join(bin, name+suffix)); err != nil {
 					t.Fatal(err)
 				}
 			}
-			if _, err := os.Stat(pythonPath); !os.IsNotExist(err) {
-				t.Fatal("bootstrap must not install Python", err)
-			}
-			if windows {
-				if _, err := os.Lstat(filepath.Join(bin, "jq.exe")); !os.IsNotExist(err) {
-					t.Fatal("Windows bootstrap must not install jq", err)
-				}
-			}
-			// Python remains available as an explicit, optional setup.
-			preset := scriptPath
-			pythonScript := "setup_python.sh"
-			if windows {
-				pythonScript = "setup_python.ps1"
-			}
-			scriptPath = filepath.Join(dir, pythonScript)
-			if got := invoke(""); !strings.Contains(got, "[ok] installed:") {
-				t.Fatal(got)
-			}
-			if _, err := os.Stat(pythonPath); err != nil {
-				t.Fatal(err)
-			}
-			scriptPath = preset
 			// The same setup files can be invoked independently after bootstrap.
 			bootstrapPath := scriptPath
 			extension := ".sh"
 			if windows {
 				extension = ".ps1"
 			}
-			for _, tool := range append(append([]string{}, tools...), "python") {
+			for _, tool := range tools {
 				isolated := t.TempDir()
 				isolatedScripts := filepath.Join(isolated, "bootstrap")
 				if err := os.Mkdir(isolatedScripts, 0755); err != nil {
@@ -251,7 +222,6 @@ elif [[ "$op" == extract ]]; then
  case "$src" in
   */task.tar.gz) echo fixture > "$dest/task" ;;
   */makers.zip) mkdir -p "$dest/bundle"; echo fixture > "$dest/bundle/makers" ;;
-  */python.tar.gz) mkdir -p "$dest/python/bin"; echo fixture > "$dest/python/bin/python3" ;;
   *) exit 9 ;;
  esac
 else exit 8
@@ -262,14 +232,11 @@ $op=$args[0]; $src=$args[1]; $dest=$args[3]
 if ($op -eq 'download') {
  if ($dest.EndsWith('makers.json')) {
   $data='{"assets":[{"name":"cargo-make-v0.0.0-x86_64-pc-windows-msvc.zip","browser_download_url":"https://fixtures.invalid/makers"}]}'
- } elseif ($dest.EndsWith('python.json')) {
-  $data='{"assets":[{"name":"cpython-3.13.99+20261201-x86_64-pc-windows-msvc-install_only.tar.gz","browser_download_url":"https://fixtures.invalid/python"}]}'
  } else { $data='fixture' }
  [IO.File]::WriteAllText($dest,$data)
 } elseif ($op -eq 'extract') {
  if ($src.EndsWith('task.zip')) { $file=Join-Path $dest 'task.exe' }
  elseif ($src.EndsWith('makers.zip')) { $file=Join-Path $dest 'bundle/makers.exe' }
- elseif ($src.EndsWith('python.tar.gz')) { $file=Join-Path $dest 'python/python.exe' }
  else { throw 'unexpected archive' }
  [IO.Directory]::CreateDirectory((Split-Path $file -Parent)) | Out-Null
  [IO.File]::WriteAllText($file,'fixture')
