@@ -1,0 +1,116 @@
+# リリースノート
+
+v0.1.0以降はローカルのGitタグとタグ間の差分から整理した変更履歴です。v0.0.1はタグ作成前の開発履歴として記載しています。日付はタグが指すコミットの日時（日本時間）を使用しています。
+各項目は、そのバージョンで追加・変更された内容を記載しています。
+
+## v1.0.2 — 2026-12-03
+
+Windowsの一括セットアップにjqを追加し、PythonはREADMEの取得・展開例へ整理しました。
+
+- Windows用の`setup_jq.ps1`を追加し、`bootstrap.ps1`からも呼び出すように変更。一括導入の対象をtask・makers・jq・yqに統一。
+- `setup_python.sh` / `setup_python.ps1`を削除。Pythonは専用setupではなく、`slnk download`と`extract`で取得・展開する具体例をREADMEに記載。
+- 初期ツールの一括導入・個別導入と、ファイルのダウンロード・展開の説明を整理。
+- 設定例に`ln -s`と`src` / `dest`の対応説明、および`bin`グループの例を追加。
+
+[変更差分](https://github.com/AkitoYamashita/slnk/compare/v1.0.1...v1.0.2)
+
+## v1.0.1 — 2026-12-03
+
+リンク管理に加え、ファイルの取得・展開と初期ツールのセットアップを追加しました。
+
+- `slnk download URL --output FILE`を追加。HTTP/HTTPSで取得し、`--sha256`によるハッシュ照合に対応。既存ファイルは上書きせず、失敗したダウンロードを保存先に残さない処理を実装。
+- `slnk extract ARCHIVE --dest DIRECTORY`を追加。ZIP・tar・tar.gz・tgzを外部コマンドなしで展開。既存ファイルの上書きと、展開先の外への書き込みを防止。
+- `slnk bootstrap`を追加。同梱スクリプトと設定例をカレントディレクトリの`bootstrap/`へ展開し、既存ファイルは保持。
+- `bootstrap --run`を追加。展開後にOSに対応するbootstrapスクリプトを実行。
+- ツールごとの`setup_*`を個別実行可能なファイルに分割。bootstrapは配置先を渡して呼び出すプリセットとし、既定の配置先を`~/bin`に設定。y/n確認とPATHの自動変更は行わない。
+- この版の既定対象はBash側がtask・makers・jq・yq、Windows側がtask・makers・yq。Pythonは個別setupとして同梱。
+- 設定例を`examples/slnk.yaml`から`bootstrap/slnk-example.yaml`へ移動。
+- ローカルHTTP、ダミー配布物、一時ディレクトリを使う取得・展開・セットアップのテストを追加。
+
+Windowsのjq導入とPython用setupの扱いは、v1.0.2で変更しています。
+
+[変更差分](https://github.com/AkitoYamashita/slnk/compare/v1.0.0...v1.0.1)
+
+## v1.0.0 — 2026-12-02
+
+v0.3.2からREADMEを調整し、バージョンを1.0.0に更新しました。
+
+- このタグ間では、アプリ本体の機能変更はありません。
+
+[変更差分](https://github.com/AkitoYamashita/slnk/compare/v0.3.2...v1.0.0)
+
+## v0.3.2 — 2026-12-02
+
+Windowsの開発者モードを明示的に有効化するコマンドと、シェル共通の導入ワンライナーを追加しました。
+
+- `slnk windows-devmode enable`を追加。必要な場合にUACで昇格し、開発者モードを有効化。通常のリンク操作や導入時には自動変更しない。
+- シンボリックリンク作成権限がない場合の案内に、Junction / HardLinkで利用できることと、有効化コマンドを表示。
+- Windows PowerShell・PowerShell 7・Git Bash・macOSのzsh・Linux/WSLのbash向けに、同じ導入ワンライナーをREADMEへ追加。
+- 開発者モード操作のテストと、共通ワンライナーのシェル別テストを追加。
+
+[変更差分](https://github.com/AkitoYamashita/slnk/compare/v0.3.1...v0.3.2)
+
+## v0.3.1 — 2026-12-02
+
+同じタグで再リリースしたとき、既存Releaseが下書きのまま残るケースを修正しました。
+
+- 既存Releaseへのアセットアップロード成功後、`--draft=false`で公開状態にする処理を追加。
+- アプリ本体の機能変更はありません。
+
+[変更差分](https://github.com/AkitoYamashita/slnk/compare/v0.3.0...v0.3.1)
+
+## v0.3.0 — 2026-12-02
+
+実装をRustからGoへ移行し、Windowsでシンボリックリンクの作成権限がない環境にも対応しました。
+
+- Go 1.25.6以上を対象に再実装。アプリのバージョン管理を`VERSION`へ集約し、配布アーカイブ・チェックサム・ライセンス通知の生成もGoへ移行。
+- Windowsでシンボリックリンク作成が権限不足になった場合、ディレクトリはジャンクション、ファイルはハードリンクへ切り替える処理を追加。ハードリンクは同じボリューム内に限定。
+- status・install・uninstallを代替リンクへ対応させ、リンク先が消えたジャンクションの削除処理を修正。
+- statusのパス表示にリンク種別のアイコンを追加。install / statusでシンボリックリンク作成権限がない場合の案内を追加。
+- slnk導入先をカレントディレクトリへ固定。配置先指定やPATH追加を外し、同じ場所にある既存バイナリだけをSKIP対象に変更。
+- Git Bash / MSYS / CygwinからWindows用セットアップへ引き継ぐ処理を追加。
+- Taskfileに開発・配布用タスクと、`release` / `unrelease`を追加。`unrelease`はGitタグを削除する処理で、GitHub Release自体は削除しない。
+- 同じタグの再リリースで、既存Releaseの同名アセットを更新する処理を追加。
+
+[変更差分](https://github.com/AkitoYamashita/slnk/compare/v0.2.0...v0.3.0)
+
+## v0.2.0 — 2026-12-02
+
+コマンドの表示と配布形式を整理しました。
+
+- `slnk version` / `--version` / `-V`を追加。設定ファイルなしでバージョン確認が可能。
+- status・install・uninstallの表示を整理。リンクの経路、ホームディレクトリの`~/`表記、端末での色分け、全件正常時のバナーを追加。
+- statusでリンク先の不一致、リンクではない既存パス、中継リンクの不整合などを区別して表示。
+- 配布物の名前を`slnk-v<version>-windows-x64`など、OS・CPUが分かる形式へ変更し、導入スクリプトも追従。
+- 導入スクリプトはバイナリだけを配置するように変更。配置先への`slnk-notices/`作成を廃止し、ライセンス通知は配布アーカイブに同梱。
+- バージョンタグのpushから、テスト・ビルド後にReleaseを自動公開するワークフローへ変更。
+- Cargo.lockのバージョンを更新し、`--locked`でのビルドに対応。
+
+[変更差分](https://github.com/AkitoYamashita/slnk/compare/v0.1.0...v0.2.0)
+
+## v0.1.0 — 2026-12-02
+
+Rust実装による初回バージョンです。
+
+- YAML設定に基づく`status` / `install` / `uninstall`を実装。
+- グループ指定、`--config`、`via`による二段リンク、フィールド単位のOS別設定に対応。
+- 既存パスを保持するinstallと、設定に一致するリンクのみを解除するuninstallを実装。明示的な`uninstall -f`には重要ディレクトリの削除保護を実装。
+- Windows x64・Linux x64・macOS Intel / Apple Silicon向けのCIと配布処理を追加。
+- PowerShell / Bashの導入スクリプトと、配布アーカイブのSHA-256照合を追加。当時の既定導入先は`~/bin`。
+- MITライセンス、設定例、利用・開発ドキュメントを整備。
+
+[タグ時点のソース](https://github.com/AkitoYamashita/slnk/tree/v0.1.0)
+
+## v0.0.1 — 2022-06-05
+
+Bashスクリプトでリンク管理ツールの原型を作成しました。現在のリンク管理の基本となる設定形式と操作は、この段階から備えています。
+
+- YAML設定を読み込み、`status`で状態確認、`install`でリンク作成、`uninstall`でリンク解除を実行。コマンド省略時はstatus、グループ省略時は全グループを処理。
+- `src` / `dest`による直接リンクと、`via`を挟む二段リンク（`dest -> via -> src`）に対応。
+- `src@windows` / `via@mac` / `dest@linux`など、フィールド単位のOS別設定と`~/`の展開に対応。
+- installは親ディレクトリを作成し、既存のリンクや実体を上書きせずSKIP・競合を表示。通常のuninstallは設定に一致するリンクのみ解除。
+- `uninstall -f`で配置先・中継パスを強制削除する操作を用意。当時は`rm -rf`による削除で、後のバイナリ版で追加した重要ディレクトリの削除保護は未実装。
+- statusに`OK` / `NG` / `MISSING`とリンク経路を表示。端末での色分け、ホーム配下の`~/`表記、全件正常時のバナーに対応。不一致があれば終了コード1を返す。
+- macOS・Linuxと、WindowsのBash環境を判別。Windowsでは実シンボリックリンクを作成し、ディレクトリには`mklink /D`を使用。
+
+実行にはBash・jq・yqなどの外部コマンドが必要でした。設定ファイルの場所はスクリプト内で固定しており、ジャンクション／ハードリンクへの自動切り替えや、download・extract・bootstrapは後のバージョンで追加しています。
