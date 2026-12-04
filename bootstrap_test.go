@@ -81,6 +81,10 @@ func TestBootstrapShellSyntax(t *testing.T) {
 // All installed files here are inert fixtures. No network or real package installation.
 func TestBootstrapMockInstall(t *testing.T) {
 	shells := []string{"bash"}
+	if runtime.GOOS == "darwin" {
+		// Always cover the system Bash 3.2, even when PATH prefers a newer Bash.
+		shells = []string{"/bin/bash"}
+	}
 	if runtime.GOOS == "windows" {
 		shells = []string{"powershell.exe", "pwsh.exe", filepath.Join(os.Getenv("ProgramFiles"), "Git", "bin", "bash.exe")}
 	}

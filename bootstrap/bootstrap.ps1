@@ -39,9 +39,11 @@ if (!(Test-Path -LiteralPath $mise -PathType Leaf)) { $mise = (Get-Command mise 
 foreach ($tool in 'dasel','micro') {
     & "$PSScriptRoot/setup_$tool.ps1" -InstallDir $InstallDir -MisePath $mise
 }
+
 # 取得したい公開リポジトリのZIP URLを追加する。不要なら配列を空にする。
 $RepositoryUrls = @(
     # 'https://github.com/AkitoYamashita/slnk/archive/refs/heads/main.zip'
+    # 'https://[host]/[user]/[repository]/archive/refs/heads/[branch].zip'
 )
 # ZIPをtmp直下へ保存し、順番に同じtmpへ展開する。
 [IO.Directory]::CreateDirectory("$PSScriptRoot/tmp") | Out-Null

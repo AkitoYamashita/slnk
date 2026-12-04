@@ -46,10 +46,11 @@ bash "$script_dir/setup_micro.sh" "$install_dir" "$mise_bin"
 # 取得したい公開リポジトリのZIP URLを追加する。不要なら配列を空にする。
 repository_urls=(
     # 'https://github.com/AkitoYamashita/slnk/archive/refs/heads/main.zip'
+    # 'https://[host]/[user]/[repository]/archive/refs/heads/[branch].zip'
 )
 # ZIPをtmp直下へ保存し、順番に同じtmpへ展開する。
 mkdir -p -- "$script_dir/tmp"
-for url in "${repository_urls[@]}"; do
+for url in ${repository_urls[@]+"${repository_urls[@]}"}; do
     repository="${url%%/archive/*}"
     archive="$script_dir/tmp/${repository##*/}.zip"
     "$script_dir/../slnk" download "$url" --output "$archive"
