@@ -160,7 +160,7 @@ func TestBootstrapMockInstall(t *testing.T) {
 			if windows {
 				suffix = ".exe"
 			}
-			tools := []string{"task", "makers", "jq", "yq"}
+			tools := []string{"task", "makers", "jq", "yq", "mise"}
 			for _, name := range tools {
 				if _, err := os.Stat(filepath.Join(bin, name+suffix)); err != nil {
 					t.Fatal(err)
@@ -232,6 +232,8 @@ $op=$args[0]; $src=$args[1]; $dest=$args[3]
 if ($op -eq 'download') {
  if ($dest.EndsWith('makers.json')) {
   $data='{"assets":[{"name":"cargo-make-v0.0.0-x86_64-pc-windows-msvc.zip","browser_download_url":"https://fixtures.invalid/makers"}]}'
+ } elseif ($dest.EndsWith('mise.json')) {
+  $data='{"assets":[{"name":"mise-v2026.12.2-windows-x64.exe","browser_download_url":"https://fixtures.invalid/mise"}]}'
  } else { $data='fixture' }
  [IO.File]::WriteAllText($dest,$data)
 } elseif ($op -eq 'extract') {

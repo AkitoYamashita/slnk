@@ -77,7 +77,7 @@ dotfiles:
 
 ## 初期ツールのセットアップ
 
-`slnk bootstrap`は、task・makers・jq・yqを導入するスクリプトと設定例を、カレントディレクトリの`bootstrap/`へ展開します。
+`slnk bootstrap`は、task・makers・jq・yq・miseを導入するスクリプトと設定例を、カレントディレクトリの`bootstrap/`へ展開します。
 
 ```bash
 slnk bootstrap        # 展開のみ。スクリプトを編集してから実行する場合
@@ -115,6 +115,7 @@ bash ./bootstrap/setup_task.sh "$HOME/bin"
 bash ./bootstrap/setup_jq.sh "$HOME/bin"
 bash ./bootstrap/setup_makers.sh "$HOME/bin" "$HOME/bin/jq"
 bash ./bootstrap/setup_yq.sh "$HOME/bin"
+bash ./bootstrap/setup_mise.sh "$HOME/bin" "$HOME/bin/jq"
 ```
 
 ```powershell
@@ -122,10 +123,13 @@ bash ./bootstrap/setup_yq.sh "$HOME/bin"
 .\bootstrap\setup_jq.ps1 -InstallDir "$HOME/bin"
 .\bootstrap\setup_makers.ps1 -InstallDir "$HOME/bin"
 .\bootstrap\setup_yq.ps1 -InstallDir "$HOME/bin"
+.\bootstrap\setup_mise.ps1 -InstallDir "$HOME/bin"
 ```
 
-Bashのmakers用setupはRelease情報の取得にjqを使うため、先にjqを導入します。一括bootstrapではこの順序で呼び出します。
+Bashのmakers・mise用setupはRelease情報の取得にjqを使うため、先にjqを導入します。一括bootstrapではこの順序で呼び出します。
 Git Bash/Cygwinの個別setup.shも、対応するPS1なしでWindows用ツールを配置できます。
+
+miseは公式Releaseの単体バイナリを配置します。シェルへの有効化設定や、mise経由の言語・ツール導入は行いません。
 
 ## ファイルのダウンロードと展開
 

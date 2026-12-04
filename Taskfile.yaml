@@ -44,6 +44,15 @@ tasks:
       - task: test
       - task: test:setup
 
+  clean:
+    desc: distディレクトリを削除
+    cmds:
+      - cmd: >-
+          powershell.exe -NoProfile -Command '$target = [IO.Path]::GetFullPath("./dist"); if ([IO.Path]::GetDirectoryName($target) -ne (Get-Location).Path) { throw "Unsafe cleanup path" }; if (Test-Path -LiteralPath $target) { Remove-Item -LiteralPath $target -Recurse -Force -ErrorAction Stop }'
+        platforms: [windows]
+      - cmd: rm -rf -- ./dist
+        platforms: [linux, darwin]
+
   build:
     desc: 現在のOS向けバイナリをdistに作成
     cmds:
