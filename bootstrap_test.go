@@ -119,6 +119,14 @@ func TestBootstrapMockInstall(t *testing.T) {
 					t.Fatal(err)
 				}
 				script := string(content)
+				if file.Name() == "setup_dasel.ps1" || file.Name() == "setup_micro.ps1" {
+					name := strings.TrimSuffix(strings.TrimPrefix(file.Name(), "setup_"), ".ps1")
+					script = strings.Replace(script, "& $mise install-into "+name+"@latest $work", "if (!(Test-Path -LiteralPath $mise)) {throw 'missing mise'}; [IO.Directory]::CreateDirectory($work) | Out-Null; [IO.File]::WriteAllText((Join-Path $work '"+name+".exe'),'fixture'); $LASTEXITCODE=0", 1)
+					script = strings.Replace(script, "(Get-Command dasel -CommandType Application -ErrorAction SilentlyContinue)", "$false", 1)
+				}
+				if file.Name() == "setup_dasel.sh" {
+					script = strings.Replace(script, `found=$(command -v "dasel" || true)`, "found=''", 1)
+				}
 				if windows {
 					script = strings.Replace(script, "'slnk.exe'", "'slnk.ps1'", 1)
 				}
@@ -140,7 +148,7 @@ func TestBootstrapMockInstall(t *testing.T) {
 			if err := os.WriteFile(fakePath, []byte(fake), 0755); err != nil {
 				t.Fatal(err)
 			}
-			invoke := func(input string) string {
+			invoke := func(input string, args ...string) string {
 				t.Helper()
 				var cmd *exec.Cmd
 				if windows {
@@ -148,6 +156,7 @@ func TestBootstrapMockInstall(t *testing.T) {
 				} else {
 					cmd = exec.Command(shell, filepath.ToSlash(scriptPath))
 				}
+				cmd.Args = append(cmd.Args, args...)
 				cmd.Stdin = strings.NewReader(input)
 				b, err := cmd.CombinedOutput()
 				if err != nil {
@@ -160,7 +169,7 @@ func TestBootstrapMockInstall(t *testing.T) {
 			if windows {
 				suffix = ".exe"
 			}
-			tools := []string{"task", "makers", "jq", "yq", "mise"}
+			tools := []string{"jq", "yq", "task", "mise", "makers", "dasel", "micro"}
 			for _, name := range tools {
 				if _, err := os.Stat(filepath.Join(bin, name+suffix)); err != nil {
 					t.Fatal(err)
@@ -189,6 +198,18 @@ func TestBootstrapMockInstall(t *testing.T) {
 				if err := os.WriteFile(filepath.Join(isolated, fakeName), []byte(fake), 0755); err != nil {
 					t.Fatal(err)
 				}
+				if tool == "dasel" || tool == "micro" {
+					dest := filepath.ToSlash(filepath.Join(isolated, "custom bin"))
+					mise := filepath.ToSlash(filepath.Join(bin, "mise"+suffix))
+					args := []string{dest, mise}
+					if windows {
+						args = []string{"-InstallDir", dest, "-MisePath", mise}
+					}
+					invoke("", args...)
+					if _, err := os.Stat(filepath.Join(dest, tool+suffix)); err != nil {
+						t.Fatal(err)
+					}
+				}
 				if got := invoke(""); !strings.Contains(got, "[SKIP]") || strings.Contains(got, "[ok] installed:") {
 					t.Fatal(got)
 				}
@@ -215,6 +236,7 @@ op=$1; src=$2; dest=$4
 if [[ "$op" == download ]]; then
  case "$dest" in
   */jq) printf '#!/usr/bin/env bash\necho https://fixtures.invalid/archive\n' > "$dest" ;;
+  */mise) printf '%s\n' '#!/usr/bin/env bash' '[[ "$1" == install-into && ( "$2" == dasel@latest || "$2" == micro@latest ) ]] || exit 12' 'name=${2%@latest}; mkdir -p "$3/bin"; echo "#!/bin/sh" > "$3/bin/$name"; chmod +x "$3/bin/$name"' > "$dest" ;;
   *) echo fixture > "$dest" ;;
  esac
 elif [[ "$op" == extract ]]; then

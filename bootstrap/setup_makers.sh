@@ -5,8 +5,8 @@ set -euo pipefail
 [[ $# -le 2 ]] || { echo 'Too many arguments' >&2; exit 2; }
 install_dir=${1:-"$HOME/bin"}
 tool=makers
-# 第2引数はjqのパス（省略時は~/bin/jqまたはPATH）。
-jq_bin=${2:-"$HOME/bin/jq"}
+# 第2引数はjqのパス（省略時は配置先のjqまたはPATH）。
+jq_bin=${2:-"$install_dir/jq"}
 # スクリプトの親ディレクトリに配置したslnkを使う。PATHは検索しない。
 script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 slnk="$script_dir/../slnk"

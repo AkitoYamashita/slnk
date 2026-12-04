@@ -3,6 +3,14 @@
 v0.1.0以降はローカルのGitタグとタグ間の差分から整理した変更履歴です。v0.0.1はタグ作成前の開発履歴として記載しています。日付はタグが指すコミットの日時（日本時間）を使用しています。
 各項目は、そのバージョンで追加・変更された内容を記載しています。
 
+## v1.1.1 — 2026-12-04
+
+- 一括bootstrapの配置先を1つの引数で指定できるようにしました（既定は `~/bin`）。配置先がPATHにない場合だけ追加を確認し、辞退しても導入を続けます。
+- BashとPowerShellの導入順を `jq → yq → task → mise → makers → dasel → micro` に統一しました。miseで取得したmicroの実行ファイルを指定のbinに配置し、配置済みならスキップします。
+- Bash版のmise・makersは、第2引数でjqを指定できます。省略時は指定の配置先、次にPATHの順で探します。dasel・microも同じ順でmiseを探し、Bashの第2引数またはPowerShellの `-MisePath` で明示できます。
+- READMEにdasel・microの個別導入例を追加し、`slnk download` と `slnk extract` の例をPayara Serverの取得・展開・ローカルでのバージョン確認に変更しました。
+- 一括bootstrapでmise経由のdasel自動導入に対応。既存のdaselはスキップします。
+
 ## v1.1.0 — 2026-12-04
 
 - Windows x64・Linux x64に自己更新コマンド `slnk update` を追加。パスを指定せず、起動した実行ファイルを同じ場所・同じ名前のままGitHub Releasesの最新版に更新できます。

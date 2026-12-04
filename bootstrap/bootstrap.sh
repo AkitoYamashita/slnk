@@ -1,22 +1,45 @@
 #!/usr/bin/env bash
 set -euo pipefail
-# 導入先：各setupへ明示的に渡す。
-TASK_INSTALL_DIR="$HOME/bin"
-MAKERS_INSTALL_DIR="$HOME/bin"
-JQ_INSTALL_DIR="$HOME/bin"
-YQ_INSTALL_DIR="$HOME/bin"
-MISE_INSTALL_DIR="$HOME/bin"
+if (( $# > 1 )); then echo 'Usage: bootstrap.sh [INSTALL_DIR]' >&2; exit 2; fi
+install_dir=${1:-"$HOME/bin"}
 script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 case "$(uname -s)" in
     MINGW*|MSYS*|CYGWIN*)
-        exec powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(cygpath -aw "$script_dir/bootstrap.ps1")" ;;
+        exec powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(cygpath -aw "$script_dir/bootstrap.ps1")" -InstallDir "$(cygpath -aw "$install_dir")" ;;
 esac
-printf 'task: %s\nmakers: %s\njq: %s\nyq: %s\nmise: %s\n' "$TASK_INSTALL_DIR" "$MAKERS_INSTALL_DIR" "$JQ_INSTALL_DIR" "$YQ_INSTALL_DIR" "$MISE_INSTALL_DIR"
-mkdir -p "$TASK_INSTALL_DIR" "$MAKERS_INSTALL_DIR" "$JQ_INSTALL_DIR" "$YQ_INSTALL_DIR" "$MISE_INSTALL_DIR"
-# jqを先に用意し、必要なsetupへそのパスを渡す。
-bash "$script_dir/setup_jq.sh" "$JQ_INSTALL_DIR"
-bash "$script_dir/setup_task.sh" "$TASK_INSTALL_DIR"
-bash "$script_dir/setup_makers.sh" "$MAKERS_INSTALL_DIR" "$JQ_INSTALL_DIR/jq"
-bash "$script_dir/setup_yq.sh" "$YQ_INSTALL_DIR"
-bash "$script_dir/setup_mise.sh" "$MISE_INSTALL_DIR" "$JQ_INSTALL_DIR/jq"
-printf '[ok] complete; PATH unchanged. You may remove: %s\n' "$script_dir"
+mkdir -p -- "$install_dir"
+install_dir=$(cd -- "$install_dir" && pwd -P)
+printf 'Install directory: %s\n' "$install_dir"
+
+on_path=false
+IFS=: read -r -a entries <<< "$PATH"
+for entry in "${entries[@]}"; do
+    if [[ "${entry:-.}" -ef "$install_dir" ]]; then on_path=true; break; fi
+done
+if [[ $on_path == false ]]; then
+    login_shell=${SHELL:-sh}
+    case "${login_shell##*/}" in
+        zsh) profile="${ZDOTDIR:-$HOME}/.zshrc" ;;
+        bash) profile="$HOME/.bashrc" ;;
+        *) profile="$HOME/.profile" ;;
+    esac
+    printf 'Add %s to PATH in %s? [y/N] ' "$install_dir" "$profile"
+    if IFS= read -r answer && [[ "$answer" =~ ^([Yy]|[Yy][Ee][Ss])$ ]]; then
+        quoted=$(printf '%s' "$install_dir" | sed "s/'/'\\\\''/g")
+        line="export PATH=\$PATH:'$quoted'"
+        if ! grep -Fqx -- "$line" "$profile" 2>/dev/null; then printf '\n%s\n' "$line" >> "$profile"; fi
+        export PATH="$PATH:$install_dir"
+    fi
+fi
+bash "$script_dir/setup_jq.sh" "$install_dir"
+bash "$script_dir/setup_yq.sh" "$install_dir"
+bash "$script_dir/setup_task.sh" "$install_dir"
+jq_bin="$install_dir/jq"
+[[ -x "$jq_bin" ]] || jq_bin=$(command -v jq)
+bash "$script_dir/setup_mise.sh" "$install_dir" "$jq_bin"
+bash "$script_dir/setup_makers.sh" "$install_dir" "$jq_bin"
+mise_bin="$install_dir/mise"
+[[ -x "$mise_bin" ]] || mise_bin=$(command -v mise)
+bash "$script_dir/setup_dasel.sh" "$install_dir" "$mise_bin"
+bash "$script_dir/setup_micro.sh" "$install_dir" "$mise_bin"
+printf '[ok] complete. You may remove: %s\n' "$script_dir"

@@ -77,7 +77,7 @@ dotfiles:
 
 ## 初期ツールのセットアップ
 
-`slnk bootstrap`は、task・makers・jq・yq・miseを導入するスクリプトと設定例を、カレントディレクトリの`bootstrap/`へ展開します。
+`slnk bootstrap`は、jq・yq・task・mise・makers・dasel・microを導入するスクリプトと設定例を、カレントディレクトリの`bootstrap/`へ展開します。
 
 ```bash
 slnk bootstrap        # 展開のみ。スクリプトを編集してから実行する場合
@@ -88,10 +88,7 @@ PowerShellでカレントディレクトリの実行ファイルを使う場合�
 セットアップスクリプトは自身の親ディレクトリにある`slnk` / `slnk.exe`を使うため、その実行ファイルがある場所でbootstrapを展開します。
 
 `bootstrap.sh` / `bootstrap.ps1`は、導入先のディレクトリを作成し、各`setup_*`へ配置先を渡して呼び出すプリセットです。
-既定の配置先は`~/bin`で、スクリプト先頭の変数を編集して変更できます。実行時のy/n確認やPATHの変更は行いません。
-配置先のファイルやPATH上のコマンドがすでに存在する場合はSKIPし、自動更新しません。
-
-展開後のスクリプトは直接実行することもできます。
+全ツールの配置先は既定で `~/bin` です。変更する場合は `bash ./bootstrap/bootstrap.sh /path/to/bin` または `.\bootstrap\bootstrap.ps1 -InstallDir D:\tools\bin` のように指定します。配置先が PATH にない場合だけ追加を確認します。承認すると Windows ではユーザー PATH、Bash / Zsh ではシェルの初期化ファイルに保存します。Enter または n でもセットアップは続行します。
 
 ```bash
 bash ./bootstrap/bootstrap.sh
@@ -108,54 +105,54 @@ bash ./bootstrap/bootstrap.sh
 
 ### ツールを個別に導入する
 
-各`setup_*`は個別に実行できます。取得・展開には親ディレクトリのslnkを使います。
+各`setup_*`は個別に実行できます。dasel・microの取得にはmiseを、それ以外のツールの取得には親ディレクトリのslnkを使います。
 
 ```bash
-bash ./bootstrap/setup_task.sh "$HOME/bin"
 bash ./bootstrap/setup_jq.sh "$HOME/bin"
-bash ./bootstrap/setup_makers.sh "$HOME/bin" "$HOME/bin/jq"
 bash ./bootstrap/setup_yq.sh "$HOME/bin"
+bash ./bootstrap/setup_task.sh "$HOME/bin"
 bash ./bootstrap/setup_mise.sh "$HOME/bin" "$HOME/bin/jq"
+bash ./bootstrap/setup_makers.sh "$HOME/bin" "$HOME/bin/jq"
+bash ./bootstrap/setup_dasel.sh "$HOME/bin" "$HOME/bin/mise"
+bash ./bootstrap/setup_micro.sh "$HOME/bin" "$HOME/bin/mise"
 ```
 
 ```powershell
-.\bootstrap\setup_task.ps1 -InstallDir "$HOME/bin"
 .\bootstrap\setup_jq.ps1 -InstallDir "$HOME/bin"
-.\bootstrap\setup_makers.ps1 -InstallDir "$HOME/bin"
 .\bootstrap\setup_yq.ps1 -InstallDir "$HOME/bin"
+.\bootstrap\setup_task.ps1 -InstallDir "$HOME/bin"
 .\bootstrap\setup_mise.ps1 -InstallDir "$HOME/bin"
+.\bootstrap\setup_makers.ps1 -InstallDir "$HOME/bin"
+.\bootstrap\setup_dasel.ps1 -InstallDir "$HOME/bin" -MisePath "$HOME/bin/mise.exe"
+.\bootstrap\setup_micro.ps1 -InstallDir "$HOME/bin" -MisePath "$HOME/bin/mise.exe"
 ```
 
-Bashのmakers・mise用setupはRelease情報の取得にjqを使うため、先にjqを導入します。一括bootstrapではこの順序で呼び出します。
-Git Bash/Cygwinの個別setup.shも、対応するPS1なしでWindows用ツールを配置できます。
+Bash版の一括bootstrapは配置先、次にPATHの順でjqを探し、見つけた実行ファイルをmiseとmakersのsetupに渡します。個別実行でも第2引数でjqを指定できます。PowerShell版は標準の `ConvertFrom-Json` を使います。dasel・microはBashの第2引数、PowerShellの `-MisePath` でmiseの実行ファイルを指定できます。省略時は配置先のmise、次にPATH上のmiseを探します。
+Windowsでdasel・microを個別に配置する場合は、上記のPowerShell版を使います。
 
-miseは公式Releaseの単体バイナリを配置します。シェルへの有効化設定や、mise経由の言語・ツール導入は行いません。
+daselとmicroは `mise install-into` で一時ディレクトリに取得し、実行ファイルを指定のbinへ配置します。配置先がPATHにあれば `micro notes.txt` で起動できます。miseのグローバル設定やシェルの有効化は不要です。
 
 ## ファイルのダウンロードと展開
 
 `download`はHTTP/HTTPSでファイルを取得し、`extract`はZIP・tar・tar.gz・tgzを展開します。
 外部のcurl・unzip・tarは不要です。既存ファイルは上書きしないため、再取得・再展開には別の保存先を指定してください。
 
-例えば、Windows x64用のPythonランタイムを取得・展開して、そのまま実行できます。
-以下は[python-build-standaloneのPython 3.13.18（20261201）](https://github.com/astral-sh/python-build-standalone/releases/tag/20261201)を使う固定版の例です。
-`slnk.exe`のあるディレクトリでPowerShellを開いて実行します。
+Payara Server Community 6.2025.1 の ZIP を作業ディレクトリに取得して展開する例です。Windows と Linux は同じ配布物を使います。最後のバージョン確認には JDK 17 を用意してください。[配布元（Maven Central）](https://repo.maven.apache.org/maven2/fish/payara/distributions/payara/6.2025.1/)
+
+PowerShell:
 
 ```powershell
-.\slnk.exe download 'https://github.com/astral-sh/python-build-standalone/releases/download/20261201/cpython-3.13.18%2B20261201-x86_64-pc-windows-msvc-install_only.tar.gz' --output ./python.tar.gz
-.\slnk.exe extract ./python.tar.gz --dest ./python-runtime
+.\slnk.exe download 'https://repo.maven.apache.org/maven2/fish/payara/distributions/payara/6.2025.1/payara-6.2025.1.zip' --output ./payara.zip
+.\slnk.exe extract ./payara.zip --dest ./tools
+.\tools\payara6\bin\asadmin.bat version --local=true
 ```
 
-ランタイムは`./python-runtime/python/`に展開されます。PATHを変更せず、その場所から実行できます。
+Bash:
 
-```powershell
-.\python-runtime\python\python.exe --version
-.\python-runtime\python\python.exe -m pip --version
+```bash
+./slnk download 'https://repo.maven.apache.org/maven2/fish/payara/distributions/payara/6.2025.1/payara-6.2025.1.zip' --output ./payara.zip
+./slnk extract ./payara.zip --dest ./tools
+bash ./tools/payara6/bin/asadmin version --local=true
 ```
 
-macOS/Linuxでは対応OS・CPUの`install_only.tar.gz`を選び、同じdownload・extractで展開が可能です。
-
-## ライセンス
-
-[MIT License](LICENSE)  
-依存モジュールにはそれぞれのライセンスが適用されます。  
-配布アーカイブには依存しているライセンス文書を`THIRD_PARTY_LICENSES.txt`として同梱します。
+`version --local=true` は展開した Payara Server のバージョンを表示します。ドメインの起動は不要です。
