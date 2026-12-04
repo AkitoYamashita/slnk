@@ -175,10 +175,9 @@ func TestBootstrapMockInstall(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			for _, name := range []string{"AkitoYamashita.github.io.zip", "AkitoYamashita.github.io-main/README.md", "akitoyamashita.zip", "akitoyamashita-main/README.md"} {
-				if _, err := os.Stat(filepath.Join(dir, "tmp", name)); err != nil {
-					t.Fatal(err)
-				}
+			repositoryDir := filepath.Join(dir, "tmp")
+			if entries, err := os.ReadDir(repositoryDir); err != nil || len(entries) != 0 {
+				t.Fatalf("default bootstrap must not fetch repositories: %v, %v", entries, err)
 			}
 			// The same setup files can be invoked independently after bootstrap.
 			bootstrapPath := scriptPath
@@ -223,6 +222,35 @@ func TestBootstrapMockInstall(t *testing.T) {
 			if got := invoke(""); strings.Contains(got, "[OK] installed:") || strings.Count(got, "[SKIP]") < len(tools) {
 				t.Fatal("second run not idempotent:", got)
 			}
+			// Enable two repositories only in the temporary script, never in the embedded preset.
+			content, err := os.ReadFile(scriptPath)
+			if err != nil {
+				t.Fatal(err)
+			}
+			marker := "repository_urls=("
+			if windows {
+				marker = "$RepositoryUrls = @("
+			}
+			if strings.Count(string(content), marker) != 1 {
+				t.Fatal("repository list not found")
+			}
+			configured := strings.Replace(string(content), marker, marker+"\n    'https://github.com/fixture/first/archive/refs/heads/main.zip'\n    'https://github.com/fixture/second/archive/refs/heads/main.zip'", 1)
+			if err := os.WriteFile(scriptPath, []byte(configured), 0755); err != nil {
+				t.Fatal(err)
+			}
+			invoke("")
+			for _, name := range []string{"first.zip", "first-main/README.md", "second.zip", "second-main/README.md"} {
+				if _, err := os.Stat(filepath.Join(repositoryDir, name)); err != nil {
+					t.Fatal(err)
+				}
+			}
+			log, err := os.ReadFile(filepath.Join(repositoryDir, "operations.log"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := strings.ReplaceAll(string(log), "\r\n", "\n"); got != "download first.zip\nextract first.zip\ndownload second.zip\nextract second.zip\n" {
+				t.Fatalf("unexpected repository operations: %q", got)
+			}
 			entries, err := os.ReadDir(dir)
 			if err != nil {
 				t.Fatal(err)
@@ -248,6 +276,12 @@ func TestBootstrapMockInstall(t *testing.T) {
 const mockSlnkBash = `#!/usr/bin/env bash
 set -eu
 op=$1; src=$2; dest=$4
+case "$src" in
+ https://github.com/fixture/*|*/first.zip|*/second.zip)
+  if [[ "$op" == download ]]; then name=${dest##*/}; log="${dest%/*}/operations.log"; else name=${src##*/}; log="$dest/operations.log"; fi
+  printf '%s %s\n' "$op" "$name" >> "$log"
+ ;;
+esac
 if [[ "$op" == download ]]; then
  case "$dest" in
   */jq) printf '#!/usr/bin/env bash\necho https://fixtures.invalid/archive\n' > "$dest" ;;
@@ -257,7 +291,7 @@ if [[ "$op" == download ]]; then
 elif [[ "$op" == extract ]]; then
  mkdir -p "$dest"
  case "$src" in
-  */AkitoYamashita.github.io.zip|*/akitoyamashita.zip) name=${src##*/}; name=${name%.zip}; mkdir -p "$dest/$name-main"; echo fixture > "$dest/$name-main/README.md" ;;
+  */first.zip|*/second.zip) name=${src##*/}; name=${name%.zip}; mkdir -p "$dest/$name-main"; echo fixture > "$dest/$name-main/README.md" ;;
   */task.tar.gz) echo fixture > "$dest/task" ;;
   */makers.zip) mkdir -p "$dest/bundle"; echo fixture > "$dest/bundle/makers" ;;
   *) exit 9 ;;
@@ -267,6 +301,11 @@ fi
 `
 const mockSlnkPowerShell = `$ErrorActionPreference='Stop'
 $op=$args[0]; $src=$args[1]; $dest=$args[3]
+if ($src.StartsWith('https://github.com/fixture/') -or [IO.Path]::GetFileName($src) -in @('first.zip','second.zip')) {
+ if ($op -eq 'download') { $name=[IO.Path]::GetFileName($dest); $log=Join-Path (Split-Path $dest -Parent) 'operations.log' }
+ else { $name=[IO.Path]::GetFileName($src); $log=Join-Path $dest 'operations.log' }
+ [IO.File]::AppendAllText($log, $op+' '+$name+[Environment]::NewLine)
+}
 if ($op -eq 'download') {
  if ($dest.EndsWith('makers.json')) {
   $data='{"assets":[{"name":"cargo-make-v0.0.0-x86_64-pc-windows-msvc.zip","browser_download_url":"https://fixtures.invalid/makers"}]}'
@@ -277,7 +316,7 @@ if ($op -eq 'download') {
 } elseif ($op -eq 'extract') {
  if ($src.EndsWith('task.zip')) { $file=Join-Path $dest 'task.exe' }
  elseif ($src.EndsWith('makers.zip')) { $file=Join-Path $dest 'bundle/makers.exe' }
- elseif ($src.Replace('\','/').Contains('/tmp/')) { $name=[IO.Path]::GetFileNameWithoutExtension($src); $file=Join-Path $dest ($name+'-main/README.md') }
+ elseif ([IO.Path]::GetFileName($src) -in @('first.zip','second.zip')) { $name=[IO.Path]::GetFileNameWithoutExtension($src); $file=Join-Path $dest ($name+'-main/README.md') }
  else { throw 'unexpected archive' }
  [IO.Directory]::CreateDirectory((Split-Path $file -Parent)) | Out-Null
  [IO.File]::WriteAllText($file,'fixture')
