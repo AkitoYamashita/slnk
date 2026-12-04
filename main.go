@@ -29,6 +29,10 @@ func run(args []string, out, stderr io.Writer) int {
 }
 
 func runCommand(args []string, out io.Writer) (bool, error) {
+	if len(args) > 0 && args[0] == "update" {
+		err := updateCommand(args[1:], out)
+		return err == nil, err
+	}
 	if len(args) > 0 && (args[0] == "download" || args[0] == "extract" || args[0] == "bootstrap") {
 		err := toolCommand(args, out)
 		return err == nil, err
@@ -54,7 +58,7 @@ func runCommand(args []string, out io.Writer) (bool, error) {
 		return true, err
 	}
 	if o.Help {
-		_, err = fmt.Fprintln(out, "Usage: slnk [status|install|uninstall] [-f] [group] [--config PATH]\nTools: slnk download / extract / bootstrap (use --help)\nWindows developer mode: slnk windows-devmode enable\nVersion: slnk version / slnk --version / slnk -V\nDefault config: ./slnk.yaml (current working directory)\nGroup omitted: all groups. -f: uninstall only (deletes existing data).\nOS overrides: src@windows / via@mac / dest@linux\nRelative paths are resolved from the current working directory.")
+		_, err = fmt.Fprintln(out, "Usage: slnk [status|install|uninstall] [-f] [group] [--config PATH]\nTools: slnk update / download / extract / bootstrap (use --help)\nWindows developer mode: slnk windows-devmode enable\nVersion: slnk version / slnk --version / slnk -V\nDefault config: ./slnk.yaml (current working directory)\nGroup omitted: all groups. -f: uninstall only (deletes existing data).\nOS overrides: src@windows / via@mac / dest@linux\nRelative paths are resolved from the current working directory.")
 		return true, err
 	}
 	home, err := homeDir()
