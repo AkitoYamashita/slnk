@@ -19,7 +19,7 @@ try {
     $binary = Get-ChildItem -LiteralPath $work -Filter micro.exe -File -Recurse | Select-Object -First 1
     if (!$binary) { throw 'Missing micro.exe' }
     [IO.File]::Copy($binary.FullName, $target, $false)
-    Write-Host "[ok] installed: $target"
+    Write-Host "[OK] installed: $target"
 } finally {
     $tempRoot = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd('\','/')
     if ([IO.Path]::GetDirectoryName([IO.Path]::GetFullPath($work)) -eq $tempRoot -and (Test-Path -LiteralPath $work)) {

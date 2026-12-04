@@ -68,4 +68,4 @@ fi
 # noclobberで配置先を排他的に作り、途中で現れた既存ファイルも上書きしない。
 (set -o noclobber; cat "$bundle/slnk" > "$destination")
 chmod 755 "$destination"
-printf '[ok] installed: %s\n' "$destination"
+printf '[OK] installed: %s\n' "$destination"

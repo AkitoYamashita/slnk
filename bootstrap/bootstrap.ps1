@@ -1,4 +1,4 @@
-param([string]$InstallDir = "$HOME/bin")
+﻿param([string]$InstallDir = "$HOME/bin")
 $ErrorActionPreference = 'Stop'
 $InstallDir = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($InstallDir)
 [IO.Directory]::CreateDirectory($InstallDir) | Out-Null
@@ -39,4 +39,19 @@ if (!(Test-Path -LiteralPath $mise -PathType Leaf)) { $mise = (Get-Command mise 
 foreach ($tool in 'dasel','micro') {
     & "$PSScriptRoot/setup_$tool.ps1" -InstallDir $InstallDir -MisePath $mise
 }
-Write-Host "[ok] complete. You may remove: $PSScriptRoot"
+# 取得したい公開リポジトリのZIP URLを追加する。不要なら配列を空にする。
+$RepositoryUrls = @(
+    # 'https://github.com/AkitoYamashita/slnk/archive/refs/heads/main.zip'
+)
+# ZIPをtmp直下へ保存し、順番に同じtmpへ展開する。
+[IO.Directory]::CreateDirectory("$PSScriptRoot/tmp") | Out-Null
+foreach ($url in $RepositoryUrls) {
+    $repository = (($url -split '/archive/', 2)[0] -split '/')[-1]
+    $archive = "$PSScriptRoot/tmp/$repository.zip"
+    & "$PSScriptRoot/../slnk.exe" download $url --output $archive
+    if ($LASTEXITCODE -ne 0) { throw 'Repository download failed' }
+    & "$PSScriptRoot/../slnk.exe" extract $archive --dest "$PSScriptRoot/tmp"
+    if ($LASTEXITCODE -ne 0) { throw 'Repository extraction failed' }
+}
+
+Write-Host "[COMPLETE] You may remove: $PSScriptRoot"

@@ -21,7 +21,7 @@ function Test-Present([string]$Name, [string]$Destination) {
 function Copy-Binary([string]$Source, [string]$Destination) {
     [IO.Directory]::CreateDirectory((Split-Path $Destination -Parent)) | Out-Null
     [IO.File]::Copy($Source, $Destination, $false)
-    Write-Host "[ok] installed: $Destination"
+    Write-Host "[OK] installed: $Destination"
 }
 $InstallDir = [IO.Path]::GetFullPath($InstallDir)
 $work = Join-Path $PSScriptRoot ('.download-' + [guid]::NewGuid().ToString('N'))

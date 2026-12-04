@@ -37,5 +37,5 @@ for shell in bash zsh; do
             esac || { printf 'Failed: %s %s %s (exit %s)\n%s\n' "$shell" "$flags" "$mode" "$code" "$output" >&2; cat "$tmp/stderr" >&2; exit 1; }
         done
     done
-    printf '[ok] shared bootstrap: %s\n' "$shell"
+    printf '[OK] shared bootstrap: %s\n' "$shell"
 done

@@ -73,7 +73,7 @@ func toolCommand(args []string, out io.Writer) error {
 		err = extractArchive(positional, dest)
 	}
 	if err == nil {
-		_, err = fmt.Fprintf(out, "[ok] %s: %s\n", args[0], dest)
+		_, err = fmt.Fprintf(out, "[OK] %s: %s\n", args[0], dest)
 	}
 	return err
 }
@@ -131,7 +131,7 @@ func restoreBootstrap(destination string, out io.Writer) error {
 		if cerr != nil {
 			return cerr
 		}
-		_, err = fmt.Fprintf(out, "[ok] created: %s\n", filepath.Join(destination, name))
+		_, err = fmt.Fprintf(out, "[OK] created: %s\n", filepath.Join(destination, name))
 		return err
 	})
 }

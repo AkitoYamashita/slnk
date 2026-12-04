@@ -25,6 +25,6 @@ func enableDeveloperMode(out io.Writer, enabled func() (bool, error), apply func
 	if !on {
 		return fmt.Errorf("Windows developer mode is still disabled; junction/hardlink fallback remains available")
 	}
-	_, err = fmt.Fprintln(out, "[ok] Windows developer mode enabled. Existing links are unchanged. Run uninstall (without -f), then install to recreate them.")
+	_, err = fmt.Fprintln(out, "[OK] Windows developer mode enabled. Existing links are unchanged. Run uninstall (without -f), then install to recreate them.")
 	return err
 }

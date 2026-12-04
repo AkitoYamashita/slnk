@@ -61,7 +61,7 @@ export BAD_HASH=1
 cd "$tmp/bad"
 if bash "$root/setup_slnk.sh" "$FIXTURE_VERSION"; then echo 'Bad checksum accepted' >&2; exit 1; fi
 [[ ! -e "$tmp/bad/slnk" ]]
-echo '[ok] Bash installer tests'
+echo '[OK] Bash installer tests'
 
 # Windows分岐はPowerShell呼び出しを模擬し、ネットワークや実インストールを避ける。
 cat > "$tmp/mock/uname" <<'MOCK'
@@ -100,4 +100,4 @@ if bash "$root/setup_slnk.sh"; then
 else
     [[ $? -eq 23 ]]
 fi
-echo '[ok] Git Bash delegation tests'
+echo '[OK] Git Bash delegation tests'

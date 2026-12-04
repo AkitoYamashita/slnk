@@ -128,7 +128,7 @@ func TestBootstrapMockInstall(t *testing.T) {
 					script = strings.Replace(script, `found=$(command -v "dasel" || true)`, "found=''", 1)
 				}
 				if windows {
-					script = strings.Replace(script, "'slnk.exe'", "'slnk.ps1'", 1)
+					script = strings.ReplaceAll(script, "slnk.exe", "slnk.ps1")
 				}
 				if runtime.GOOS == "windows" && !windows {
 					script = strings.Replace(script, "set -euo pipefail", "set -euo pipefail\nuname() { case \"$1\" in -s) echo Linux;; -m) echo x86_64;; esac; }", 1)
@@ -175,6 +175,11 @@ func TestBootstrapMockInstall(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
+			for _, name := range []string{"AkitoYamashita.github.io.zip", "AkitoYamashita.github.io-main/README.md", "akitoyamashita.zip", "akitoyamashita-main/README.md"} {
+				if _, err := os.Stat(filepath.Join(dir, "tmp", name)); err != nil {
+					t.Fatal(err)
+				}
+			}
 			// The same setup files can be invoked independently after bootstrap.
 			bootstrapPath := scriptPath
 			extension := ".sh"
@@ -210,12 +215,12 @@ func TestBootstrapMockInstall(t *testing.T) {
 						t.Fatal(err)
 					}
 				}
-				if got := invoke(""); !strings.Contains(got, "[SKIP]") || strings.Contains(got, "[ok] installed:") {
+				if got := invoke(""); !strings.Contains(got, "[SKIP]") || strings.Contains(got, "[OK] installed:") {
 					t.Fatal(got)
 				}
 			}
 			scriptPath = bootstrapPath
-			if got := invoke(""); strings.Contains(got, "[ok] installed:") || strings.Count(got, "[SKIP]") < len(tools) {
+			if got := invoke(""); strings.Contains(got, "[OK] installed:") || strings.Count(got, "[SKIP]") < len(tools) {
 				t.Fatal("second run not idempotent:", got)
 			}
 			entries, err := os.ReadDir(dir)
@@ -223,7 +228,17 @@ func TestBootstrapMockInstall(t *testing.T) {
 				t.Fatal(err)
 			}
 			expected, _ := bootstrapFiles.ReadDir("bootstrap")
-			if len(entries) != len(expected) {
+			expectedCount := len(expected)
+			hasTmp := false
+			for _, entry := range expected {
+				if entry.Name() == "tmp" {
+					hasTmp = true
+				}
+			}
+			if !hasTmp {
+				expectedCount++
+			}
+			if len(entries) != expectedCount {
 				t.Fatal("temporary downloads remain", entries)
 			}
 		})
@@ -242,6 +257,7 @@ if [[ "$op" == download ]]; then
 elif [[ "$op" == extract ]]; then
  mkdir -p "$dest"
  case "$src" in
+  */AkitoYamashita.github.io.zip|*/akitoyamashita.zip) name=${src##*/}; name=${name%.zip}; mkdir -p "$dest/$name-main"; echo fixture > "$dest/$name-main/README.md" ;;
   */task.tar.gz) echo fixture > "$dest/task" ;;
   */makers.zip) mkdir -p "$dest/bundle"; echo fixture > "$dest/bundle/makers" ;;
   *) exit 9 ;;
@@ -261,6 +277,7 @@ if ($op -eq 'download') {
 } elseif ($op -eq 'extract') {
  if ($src.EndsWith('task.zip')) { $file=Join-Path $dest 'task.exe' }
  elseif ($src.EndsWith('makers.zip')) { $file=Join-Path $dest 'bundle/makers.exe' }
+ elseif ($src.Replace('\','/').Contains('/tmp/')) { $name=[IO.Path]::GetFileNameWithoutExtension($src); $file=Join-Path $dest ($name+'-main/README.md') }
  else { throw 'unexpected archive' }
  [IO.Directory]::CreateDirectory((Split-Path $file -Parent)) | Out-Null
  [IO.File]::WriteAllText($file,'fixture')

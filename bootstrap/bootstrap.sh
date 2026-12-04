@@ -42,4 +42,18 @@ mise_bin="$install_dir/mise"
 [[ -x "$mise_bin" ]] || mise_bin=$(command -v mise)
 bash "$script_dir/setup_dasel.sh" "$install_dir" "$mise_bin"
 bash "$script_dir/setup_micro.sh" "$install_dir" "$mise_bin"
-printf '[ok] complete. You may remove: %s\n' "$script_dir"
+
+# 取得したい公開リポジトリのZIP URLを追加する。不要なら配列を空にする。
+repository_urls=(
+    # 'https://github.com/AkitoYamashita/slnk/archive/refs/heads/main.zip'
+)
+# ZIPをtmp直下へ保存し、順番に同じtmpへ展開する。
+mkdir -p -- "$script_dir/tmp"
+for url in "${repository_urls[@]}"; do
+    repository="${url%%/archive/*}"
+    archive="$script_dir/tmp/${repository##*/}.zip"
+    "$script_dir/../slnk" download "$url" --output "$archive"
+    "$script_dir/../slnk" extract "$archive" --dest "$script_dir/tmp"
+done
+
+printf '[COMPLETE] You may remove: %s\n' "$script_dir"

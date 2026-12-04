@@ -48,7 +48,7 @@ place() {
     mkdir -p -- "$(dirname -- "$dest")"
     (set -o noclobber; cat -- "$src" > "$dest")
     chmod 755 "$dest"
-    printf '[ok] installed: %s\n' "$dest"
+    printf '[OK] installed: %s\n' "$dest"
 }
 release_asset() {
     local repo=$1 pattern=$2 meta=$3

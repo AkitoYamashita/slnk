@@ -62,7 +62,7 @@ try {
         if (-not $failed -or (Test-Path './slnk.exe')) { throw 'Bad checksum was not rejected' }
     } finally { Pop-Location }
     if ($env:Path -cne $oldProcessPath) { throw 'PATH was modified' }
-    Write-Output '[ok] PowerShell installer tests'
+    Write-Output '[OK] PowerShell installer tests'
 } finally {
     $env:Path = $oldProcessPath
     $env:PROCESSOR_ARCHITECTURE = $oldArch

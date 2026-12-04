@@ -19,4 +19,4 @@ trap 'rm -rf -- "$work"' EXIT
 binary=$(find "$work/package" -type f -name dasel -print -quit)
 [[ -n "$binary" && -x "$binary" ]] || { echo 'Missing dasel executable' >&2; exit 1; }
 ln "$binary" "$install_dir/dasel"
-echo "[ok] installed: $install_dir/dasel"
+echo "[OK] installed: $install_dir/dasel"

@@ -21,7 +21,7 @@ function Test-Present([string]$Name, [string]$Destination) {
 function Copy-Binary([string]$Source, [string]$Destination) {
     [IO.Directory]::CreateDirectory((Split-Path $Destination -Parent)) | Out-Null
     [IO.File]::Copy($Source, $Destination, $false)
-    Write-Host "[ok] installed: $Destination"
+    Write-Host "[OK] installed: $Destination"
 }
 function Get-Asset([string]$Repository, [string]$Pattern, [string]$Metadata) {
     Invoke-Slnk download "https://api.github.com/repos/$Repository/releases/latest" --output $Metadata | Out-Host

@@ -46,7 +46,7 @@ place() {
     mkdir -p -- "$(dirname -- "$dest")"
     (set -o noclobber; cat -- "$src" > "$dest")
     chmod 755 "$dest"
-    printf '[ok] installed: %s\n' "$dest"
+    printf '[OK] installed: %s\n' "$dest"
 }
 if ! present task "$install_dir/task$ext"; then
     run_slnk download "https://github.com/go-task/task/releases/latest/download/task_${os}_${arch}.$suffix" --output "$work/task.$suffix"

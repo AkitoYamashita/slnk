@@ -1,9 +1,17 @@
+*.local.*
+
 /target/
 /.tools/
 /dist/
-/slnk.yaml
-*.local.*
-.DS_Store
 
 /slnk
 /slnk.exe
+/slnk.yaml
+
+*.zip
+
+**/tmp
+
+!.gitkeep
+
+.DS_Store

@@ -21,4 +21,4 @@ foreach ($mode in @('download-fail', 'setup-fail')) {
     try { & $command } catch { $failed = $_.Exception.Message -like 'mock * failure' }
     if (-not $failed) { throw "Failure was ignored: $mode" }
 }
-Write-Output '[ok] shared bootstrap: PowerShell'
+Write-Output '[OK] shared bootstrap: PowerShell'

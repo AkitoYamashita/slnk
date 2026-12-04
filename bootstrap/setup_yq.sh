@@ -46,7 +46,7 @@ place() {
     mkdir -p -- "$(dirname -- "$dest")"
     (set -o noclobber; cat -- "$src" > "$dest")
     chmod 755 "$dest"
-    printf '[ok] installed: %s\n' "$dest"
+    printf '[OK] installed: %s\n' "$dest"
 }
 if ! present yq "$install_dir/yq$ext"; then
     run_slnk download "https://github.com/mikefarah/yq/releases/latest/download/yq_${os}_${arch}$ext" --output "$work/yq"

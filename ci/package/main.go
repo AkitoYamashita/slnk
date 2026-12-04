@@ -135,7 +135,7 @@ func pack(goos, arch, tag string) error {
 	if err = os.WriteFile(archive+".sha256", []byte(checksum), 0644); err != nil {
 		return err
 	}
-	fmt.Println("[ok]", archive)
+	fmt.Println("[OK]", archive)
 	return nil
 }
 func collectNotices(env []string) (string, error) {

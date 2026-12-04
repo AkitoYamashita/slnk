@@ -42,7 +42,7 @@ try {
     }
     # 上書き禁止。確認後に別プロセスが配置した場合も保持する。
     [IO.File]::Copy($binary, $destination, $false)
-    Write-Host "[ok] installed: $destination"
+    Write-Host "[OK] installed: $destination"
 
 } finally {
     $parent = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd('\','/')

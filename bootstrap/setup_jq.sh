@@ -46,7 +46,7 @@ place() {
     mkdir -p -- "$(dirname -- "$dest")"
     (set -o noclobber; cat -- "$src" > "$dest")
     chmod 755 "$dest"
-    printf '[ok] installed: %s\n' "$dest"
+    printf '[OK] installed: %s\n' "$dest"
 }
 if ! present jq "$install_dir/jq$ext"; then
     jq_os=$os; [[ "$os" != darwin ]] || jq_os=macos

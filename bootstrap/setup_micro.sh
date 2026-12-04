@@ -18,4 +18,4 @@ trap 'rm -rf -- "$work"' EXIT
 binary=$(find "$work/package" -type f -name micro -print -quit)
 [[ -n "$binary" && -x "$binary" ]] || { echo 'Missing micro executable' >&2; exit 1; }
 ln "$binary" "$install_dir/micro"
-echo "[ok] installed: $install_dir/micro"
+echo "[OK] installed: $install_dir/micro"
