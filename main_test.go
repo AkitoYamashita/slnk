@@ -49,7 +49,7 @@ func TestCLIVersionHelpAndErrors(t *testing.T) {
 	home := t.TempDir()
 	for _, flag := range []string{"version", "--version", "-V"} {
 		s, ok := invoke(t, cwd, home, flag)
-		if !ok || strings.TrimSpace(s) != "slnk "+strings.TrimSpace(versionText) {
+		if !ok || s != "slnk "+strings.TrimSpace(versionText)+banner {
 			t.Fatal(s)
 		}
 	}

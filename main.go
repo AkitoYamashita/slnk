@@ -17,7 +17,7 @@ var versionText string
 func main() { os.Exit(run(os.Args[1:], os.Stdout, os.Stderr)) }
 
 func run(args []string, out, stderr io.Writer) int {
-	ok, err := runCommand(args, out)
+	ok, err := runCommand(args, out, stderr)
 	if err != nil {
 		fmt.Fprintln(stderr, "❌", err)
 		return 1
@@ -28,7 +28,7 @@ func run(args []string, out, stderr io.Writer) int {
 	return 0
 }
 
-func runCommand(args []string, out io.Writer) (bool, error) {
+func runCommand(args []string, out, stderr io.Writer) (bool, error) {
 	if len(args) > 0 && args[0] == "update" {
 		err := updateCommand(args[1:], out)
 		return err == nil, err
@@ -54,7 +54,11 @@ func runCommand(args []string, out io.Writer) (bool, error) {
 		return false, err
 	}
 	if o.Version {
-		_, err = fmt.Fprintf(out, "slnk %s\n", strings.TrimSpace(versionText))
+		if _, err = fmt.Fprintf(out, "slnk %s\n", strings.TrimSpace(versionText)); err != nil {
+			return false, err
+		}
+		// Earlier updaters compare the entire stdout of --version.
+		_, err = io.WriteString(stderr, strings.TrimPrefix(banner, "\n"))
 		return true, err
 	}
 	if o.Help {

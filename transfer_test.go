@@ -187,7 +187,7 @@ func TestToolArguments(t *testing.T) {
 		}
 	}
 	for _, cmd := range []string{"download", "extract", "bootstrap"} {
-		if ok, err := runCommand([]string{cmd, "--help"}, io.Discard); !ok || err != nil {
+		if ok, err := runCommand([]string{cmd, "--help"}, io.Discard, io.Discard); !ok || err != nil {
 			t.Fatal(cmd, err)
 		}
 	}

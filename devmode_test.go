@@ -55,12 +55,12 @@ func TestDeveloperModeCommandValidation(t *testing.T) {
 		{"windows-devmode", "enable", "extra"},
 	} {
 		var out bytes.Buffer
-		if ok, err := runCommand(args, &out); ok || err == nil {
+		if ok, err := runCommand(args, &out, &out); ok || err == nil {
 			t.Fatal(args)
 		}
 	}
 	var out bytes.Buffer
-	if ok, err := runCommand([]string{"windows-devmode", "--help"}, &out); !ok || err != nil {
+	if ok, err := runCommand([]string{"windows-devmode", "--help"}, &out, &out); !ok || err != nil {
 		t.Fatal(err)
 	}
 }
