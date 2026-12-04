@@ -3,6 +3,17 @@
 v0.1.0以降はローカルのGitタグとタグ間の差分から整理した変更履歴です。v0.0.1はタグ作成前の開発履歴として記載しています。日付はタグが指すコミットの日時（日本時間）を使用しています。
 各項目は、そのバージョンで追加・変更された内容を記載しています。
 
+## v1.0.3 — 2026-12-04
+
+初期ツールの一括セットアップにmiseを追加し、ビルド成果物を削除するタスクを用意しました。
+
+- `setup_mise.sh` / `setup_mise.ps1`を追加。一括bootstrapの導入対象をtask・makers・jq・yq・miseに拡張。
+- miseは公式の最新Releaseから単体バイナリを取得し、既定では`~/bin`へ配置。Windows x64・Linux x64・macOS Intel / Apple Siliconに対応し、Linuxでは静的リンクのmusl版を使用。
+- miseの配置先はスクリプト先頭の変数や個別setupの引数で変更可能。配置先やPATHに既存のmiseがあればSKIPし、PATH・シェル設定は変更しない。
+- miseの個別導入例をREADMEに追加し、模擬導入・再実行時のSKIPを既存テストへ追加。
+- `task clean`を追加。Windows・macOS・Linuxでリポジトリ直下の`dist`を削除し、存在しない場合は何もしない。
+- 過去のバージョンとBash版の開発履歴をまとめた`CHANGELOG.md`を追加。
+
 ## v1.0.2 — 2026-12-03
 
 Windowsの一括セットアップにjqを追加し、PythonはREADMEの取得・展開例へ整理しました。
