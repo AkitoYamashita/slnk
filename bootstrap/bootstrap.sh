@@ -49,7 +49,7 @@ jq_bin="$install_dir/jq"
 for tool in mise makers; do bash "$script_dir/setup_$tool.sh" "$install_dir" "$jq_bin"; done
 mise_bin="$install_dir/mise"
 [[ -x "$mise_bin" ]] || mise_bin=$(command -v mise)
-for tool in dasel micro; do bash "$script_dir/setup_$tool.sh" "$install_dir" "$mise_bin"; done
+for tool in dasel micro herdr; do bash "$script_dir/setup_$tool.sh" "$install_dir" "$mise_bin"; done
 
 
 # 取得したい公開リポジトリのZIP URLを追加する。不要なら配列を空にする。

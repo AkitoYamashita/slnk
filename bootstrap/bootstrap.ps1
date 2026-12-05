@@ -42,7 +42,7 @@ foreach ($tool in 'jq','yq','task','mise','makers') {
 }
 $mise = Join-Path $InstallDir 'mise.exe'
 if (!(Test-Path -LiteralPath $mise -PathType Leaf)) { $mise = (Get-Command mise -CommandType Application -ErrorAction Stop).Source }
-foreach ($tool in 'dasel','micro') {
+foreach ($tool in 'dasel','micro','herdr') {
     & "$PSScriptRoot/setup_$tool.ps1" -InstallDir $InstallDir -MisePath $mise
 }
 
