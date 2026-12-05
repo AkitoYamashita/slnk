@@ -4,16 +4,20 @@
 # ↓ 同じリンクをslnkで設定する場合（src: リンク元、dest: リンクの作成先）
 
 # group:
-#   - src: ~/path/to/bin
-#     dest: ~/bin
+#   - src: ~/path/to/target
+#     dest: ~/target
+
+ssh:
+  - src: ~/path/to/.ssh
+    dest: ~/.ssh
 
 bin:
   - src: ~/path/to/bin
     dest: ~/bin
 
-dotfiles:
-  - src: ~/dotfiles/gitconfig
-    dest: ~/.gitconfig
+local:
+  - src: ~/path/to/.local
+    dest: ~/.local
 
 # 二段リンク: dest -> via -> src
 editor:
@@ -22,11 +26,11 @@ editor:
     dest: ~/.config/example-editor
 
 # フィールド単位でOSごとの配置先を変更する。
-settings:
-  - src: ~/dotfiles/example-app/settings.json
-    dest@windows: ~/AppData/Roaming/ExampleApp/settings.json
-    dest@mac: ~/Library/Application Support/ExampleApp/settings.json
-    dest@linux: ~/.config/example-app/settings.json
+vscode:
+  - src: ~/path/to/.vscode/settings.json
+    dest@windows: ~/AppData/Roaming/Code/User/settings.json
+    dest@mac: "~/Library/Application Support/Code/User/settings.json"
+    dest@linux: ~/.config/Code/User/settings.json
 
 # Linux以外ではdestがないため対象外になる。
 linux:

@@ -14,9 +14,9 @@ const (
 )
 
 type options struct {
-	Action                                    action
-	Force, Help, Version, HasGroup, HasConfig bool
-	Group, Config                             string
+	Action                         action
+	Force, Help, Version, HasGroup bool
+	Group                          string
 }
 
 func parseOptions(args []string) (options, error) {
@@ -25,15 +25,6 @@ func parseOptions(args []string) (options, error) {
 	for i := 0; i < len(args); i++ {
 		s := args[i]
 		switch {
-		case s == "--config":
-			if o.HasConfig {
-				return o, fmt.Errorf("duplicate --config")
-			}
-			i++
-			if i == len(args) {
-				return o, fmt.Errorf("--config requires a path")
-			}
-			o.Config, o.HasConfig = args[i], true
 		case s == "-h" || s == "--help":
 			o.Help = true
 		case s == "help" && !command:

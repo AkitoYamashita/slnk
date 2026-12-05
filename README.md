@@ -34,7 +34,7 @@ OS: `Windows x64`、`Linux x64/arm64/arm`、`macOS Intel/Apple Silicon`
 
 ## 設定と使い方
 
-カレントディレクトリの `slnk.yaml`（または `--config <path>`）を読み込みます。記述例は [.bootstrap/slnk-example.yaml](.bootstrap/slnk-example.yaml) を参照してください。
+カレントディレクトリの `slnk.yaml` を読み込みます。記述例は [.bootstrap/slnk-example.yaml](.bootstrap/slnk-example.yaml) を参照してください。
 
 ```yaml
 dotfiles:
@@ -102,11 +102,11 @@ slnk preset
 `download`はHTTP/HTTPSでファイルを取得し、`extract`はZIP・tar・tar.gz・tgzを展開します。
 外部のcurl・unzip・tarは不要です。既存ファイルは上書きしないため、再取得・再展開には別の保存先を指定してください。
 
-Payara Server Community 6.2025.1 の ZIP を作業ディレクトリに取得して展開する例です。Windows と Linux は同じ配布物を使います。最後のバージョン確認には JDK 17 を用意してください。[配布元（Maven Central）](https://repo.maven.apache.org/maven2/fish/payara/distributions/payara/6.2025.1/)
+Payara Server Community 5.2022.5 の ZIP を作業ディレクトリに取得して展開する例です。Windows と Linux は同じ配布物を使います。最後のバージョン確認には JDK 8（以上）を用意してください。[配布元（Maven Central）](https://repo.maven.apache.org/maven2/fish/payara/distributions/payara/5.2022.5/)
 
 ```bash
-./slnk download 'https://repo.maven.apache.org/maven2/fish/payara/distributions/payara/6.2025.1/payara-6.2025.1.zip' --output ./payara.zip
+./slnk download 'https://repo.maven.apache.org/maven2/fish/payara/distributions/payara/5.2022.5/payara-5.2022.5.zip' --output ./payara.zip
 ./slnk extract ./payara.zip --dest ./opt
-bash ./opt/payara6/bin/asadmin version --local=true
+bash ./opt/payara5/bin/asadmin version --local=true
 ```
 

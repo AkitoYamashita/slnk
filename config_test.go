@@ -14,11 +14,11 @@ func TestOptions(t *testing.T) {
 	if err != nil || o.Action != status {
 		t.Fatal(o, err)
 	}
-	o, err = parseOptions([]string{"--config", "a b.yaml", "uninstall", "-f", "bin"})
-	if err != nil || !o.Force || o.Config != "a b.yaml" || o.Group != "bin" {
+	o, err = parseOptions([]string{"uninstall", "-f", "bin"})
+	if err != nil || !o.Force || o.Group != "bin" {
 		t.Fatal(o, err)
 	}
-	for _, args := range [][]string{{"install", "-f"}, {"--config"}, {"oops"}, {"status", "a", "b"}, {"--wat"}, {"--config", "a", "--config", "b"}} {
+	for _, args := range [][]string{{"install", "-f"}, {"--config"}, {"--config", "a.yaml"}, {"oops"}, {"status", "a", "b"}, {"--wat"}} {
 		if _, err := parseOptions(args); err == nil {
 			t.Fatalf("accepted %v", args)
 		}

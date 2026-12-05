@@ -68,7 +68,7 @@ func TestCLIVersionHelpAndErrors(t *testing.T) {
 	if _, ok := invoke(t, cwd, home, "--help"); !ok {
 		t.Fatal("help failed")
 	}
-	for _, args := range [][]string{{"invalid"}, {"--config"}, {"install", "-f"}} {
+	for _, args := range [][]string{{"invalid"}, {"--config"}, {"--config", "slnk.yaml"}, {"install", "-f"}} {
 		if s, ok := invoke(t, cwd, home, args...); ok {
 			t.Fatal(s)
 		}
@@ -77,17 +77,13 @@ func TestCLIVersionHelpAndErrors(t *testing.T) {
 func TestCLIConfigSelection(t *testing.T) {
 	cwd := t.TempDir()
 	home := t.TempDir()
-	config := filepath.Join(home, "slnk.yaml")
-	write(t, config, "empty: []")
+	write(t, filepath.Join(home, "slnk.yaml"), "empty: []")
 	if _, ok := invoke(t, cwd, home); ok {
 		t.Fatal("searched home")
 	}
 	write(t, filepath.Join(cwd, "slnk.yaml"), "invalid: [")
-	if s, ok := invoke(t, cwd, home, "--config", config); !ok || !strings.Contains(s, "/ ___||") {
-		t.Fatal(s)
-	}
-	if _, ok := invoke(t, cwd, home, "--config", filepath.Join(cwd, "missing")); ok {
-		t.Fatal("missing config accepted")
+	if _, ok := invoke(t, cwd, home); ok {
+		t.Fatal("invalid config accepted")
 	}
 	write(t, filepath.Join(cwd, "slnk.yaml"), "empty: []")
 	if s, ok := invoke(t, cwd, home); !ok || !strings.Contains(s, "/ ___||") {
@@ -97,14 +93,13 @@ func TestCLIConfigSelection(t *testing.T) {
 func TestCLIExitCodesAndRelativePaths(t *testing.T) {
 	cwd := t.TempDir()
 	home := t.TempDir()
-	config := filepath.Join(home, "config.yaml")
 	write(t, filepath.Join(cwd, "source"), "data")
-	write(t, config, "g:\n - src: source\n   dest: link\n")
+	write(t, filepath.Join(cwd, "slnk.yaml"), "g:\n - src: source\n   dest: link\n")
 	for _, tc := range []struct {
 		a       string
 		success bool
 	}{{"status", false}, {"install", true}, {"status", true}, {"uninstall", true}} {
-		s, ok := invoke(t, cwd, home, "--config", config, tc.a)
+		s, ok := invoke(t, cwd, home, tc.a)
 		if ok != tc.success {
 			t.Fatal(s)
 		}
@@ -112,7 +107,7 @@ func TestCLIExitCodesAndRelativePaths(t *testing.T) {
 	if read(t, filepath.Join(cwd, "source")) != "data" {
 		t.Fatal("source changed")
 	}
-	if _, ok := invoke(t, cwd, home, "--config", config, "status", "absent"); ok {
+	if _, ok := invoke(t, cwd, home, "status", "absent"); ok {
 		t.Fatal("unknown group")
 	}
 }

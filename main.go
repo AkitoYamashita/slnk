@@ -72,18 +72,14 @@ func runCommand(args []string, out, stderr io.Writer) (bool, error) {
 		return true, err
 	}
 	if o.Help {
-		_, err = fmt.Fprintln(out, "Usage: slnk [status|install|uninstall] [-f] [group] [--config PATH]\nTools: slnk update / download / extract / bootstrap / preset (use --help)\nWindows developer mode: slnk windows-devmode enable\nVersion: slnk version / slnk --version / slnk -V\nDefault config: ./slnk.yaml (current working directory)\nGroup omitted: all groups. -f: uninstall only (deletes existing data).\nOS overrides: src@windows / via@mac / dest@linux\nRelative paths are resolved from the current working directory.")
+		_, err = fmt.Fprintln(out, "Usage: slnk [status|install|uninstall] [-f] [group]\nTools: slnk update / download / extract / bootstrap / preset (use --help)\nWindows developer mode: slnk windows-devmode enable\nVersion: slnk version / slnk --version / slnk -V\nConfig: ./slnk.yaml (current working directory)\nGroup omitted: all groups. -f: uninstall only (deletes existing data).\nOS overrides: src@windows / via@mac / dest@linux\nRelative paths are resolved from the current working directory.")
 		return true, err
 	}
 	home, err := homeDir()
 	if err != nil {
 		return false, err
 	}
-	config := o.Config
-	if !o.HasConfig {
-		config = "slnk.yaml"
-	}
-	config = expandPath(config, home)
+	config := "slnk.yaml"
 	data, err := os.ReadFile(config)
 	if err != nil {
 		return false, fmt.Errorf("cannot read config %s: %w", config, err)
