@@ -93,9 +93,9 @@ func TestPublicExample(t *testing.T) {
 		}
 		found := false
 		for _, item := range e {
-			if item.Group == "dotfiles" {
+			if item.Group == "ssh" {
 				found = true
-				if item.Src != filepath.Join("home", "dotfiles/gitconfig") || item.Dest != filepath.Join("home", ".gitconfig") {
+				if item.Src != filepath.Join("home", "path/to/.ssh") || item.Dest != filepath.Join("home", ".ssh") {
 					t.Fatal(item)
 				}
 			}
