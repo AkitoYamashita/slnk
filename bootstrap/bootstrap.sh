@@ -46,7 +46,7 @@ fi
 for tool in jq yq task; do bash "$script_dir/setup_$tool.sh" "$install_dir"; done
 jq_bin="$install_dir/jq"
 [[ -x "$jq_bin" ]] || jq_bin=$(command -v jq)
-for tool in mise makers; do bash "$script_dir/setup_$tool.sh" "$install_dir" "$jq_bin"; done
+for tool in makers mise; do bash "$script_dir/setup_$tool.sh" "$install_dir" "$jq_bin"; done
 mise_bin="$install_dir/mise"
 [[ -x "$mise_bin" ]] || mise_bin=$(command -v mise || true)
 if [[ -n "$mise_bin" && -x "$mise_bin" ]]; then

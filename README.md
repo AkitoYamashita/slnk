@@ -77,7 +77,7 @@ dotfiles:
 
 ## 初期ツールのセットアップ
 
-`slnk bootstrap`は、jq・yq・task・mise・makers・dasel・micro・herdrを導入するスクリプトと設定例を、カレントディレクトリの`bootstrap/`へ展開します。
+`slnk bootstrap`は、jq・yq・task・makers・mise・dasel・micro・herdrを導入するスクリプトと設定例を、カレントディレクトリの`bootstrap/`へ展開します。
 
 ```bash
 slnk bootstrap
@@ -110,8 +110,8 @@ bash ./bootstrap/bootstrap.sh
 bash ./bootstrap/setup_jq.sh "$HOME/bin"
 bash ./bootstrap/setup_yq.sh "$HOME/bin"
 bash ./bootstrap/setup_task.sh "$HOME/bin"
-bash ./bootstrap/setup_mise.sh "$HOME/bin" "$HOME/bin/jq"
 bash ./bootstrap/setup_makers.sh "$HOME/bin" "$HOME/bin/jq"
+bash ./bootstrap/setup_mise.sh "$HOME/bin" "$HOME/bin/jq"
 bash ./bootstrap/setup_dasel.sh "$HOME/bin" "$HOME/bin/mise"
 bash ./bootstrap/setup_micro.sh "$HOME/bin" "$HOME/bin/mise"
 bash ./bootstrap/setup_herdr.sh "$HOME/bin" "$HOME/bin/mise"
@@ -121,14 +121,14 @@ bash ./bootstrap/setup_herdr.sh "$HOME/bin" "$HOME/bin/mise"
 .\bootstrap\setup_jq.ps1 -InstallDir "$HOME/bin"
 .\bootstrap\setup_yq.ps1 -InstallDir "$HOME/bin"
 .\bootstrap\setup_task.ps1 -InstallDir "$HOME/bin"
-.\bootstrap\setup_mise.ps1 -InstallDir "$HOME/bin"
 .\bootstrap\setup_makers.ps1 -InstallDir "$HOME/bin"
+.\bootstrap\setup_mise.ps1 -InstallDir "$HOME/bin"
 .\bootstrap\setup_dasel.ps1 -InstallDir "$HOME/bin" -MisePath "$HOME/bin/mise.exe"
 .\bootstrap\setup_micro.ps1 -InstallDir "$HOME/bin" -MisePath "$HOME/bin/mise.exe"
 .\bootstrap\setup_herdr.ps1 -InstallDir "$HOME/bin" -MisePath "$HOME/bin/mise.exe"
 ```
 
-Bash版の一括bootstrapは配置先、次にPATHの順でjqを探し、見つけた実行ファイルをmiseとmakersのsetupに渡します。個別実行でも第2引数でjqを指定できます。PowerShell版は標準の `ConvertFrom-Json` を使います。dasel・micro・herdrはBashの第2引数、PowerShellの `-MisePath` でmiseの実行ファイルを指定できます。省略時は配置先のmise、次にPATH上のmiseを探します。
+Bash版の一括bootstrapは配置先、次にPATHの順でjqを探し、見つけた実行ファイルをmakersとmiseのsetupに渡します。個別実行でも第2引数でjqを指定できます。PowerShell版は標準の `ConvertFrom-Json` を使います。dasel・micro・herdrはBashの第2引数、PowerShellの `-MisePath` でmiseの実行ファイルを指定できます。省略時は配置先のmise、次にPATH上のmiseを探します。
 Windowsでdasel・micro・herdrを個別に配置する場合は、上記のPowerShell版を使います。
 
 dasel・micro・herdrは `mise install-into` で一時ディレクトリに取得し、実行ファイルを指定のbinへ配置します。配置先がPATHにあれば `micro notes.txt` で起動できます。miseのグローバル設定やシェルの有効化は不要です。

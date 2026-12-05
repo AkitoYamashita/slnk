@@ -37,7 +37,7 @@ Add-PathEntry $localBin
 if (!(Test-PathEntry $InstallDir $homeBin) -and !(Test-PathEntry $InstallDir $localBin)) {
     Add-PathEntry $InstallDir
 }
-foreach ($tool in 'jq','yq','task','mise','makers') {
+foreach ($tool in 'jq','yq','task','makers','mise') {
     & "$PSScriptRoot/setup_$tool.ps1" -InstallDir $InstallDir
 }
 $mise = Join-Path $InstallDir 'mise.exe'
