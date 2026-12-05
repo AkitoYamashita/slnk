@@ -15,6 +15,9 @@ var testBinary string
 func TestMain(m *testing.M) {
 	if os.Getenv("SLNK_TASK_FIXTURE") == "1" {
 		cwd, _ := os.Getwd()
+		if resolved, err := filepath.EvalSymlinks(cwd); err == nil {
+			cwd = resolved
+		}
 		fmt.Printf("task fixture: %s | %s\n", cwd, strings.Join(os.Args[1:], " "))
 		if len(os.Args) > 1 && os.Args[1] == "fail" {
 			os.Exit(9)

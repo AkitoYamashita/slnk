@@ -325,7 +325,14 @@ func TestPresetEndToEnd(t *testing.T) {
 	http.DefaultTransport = server.Client().Transport
 	defer func() { http.DefaultTransport = transport }()
 	host := strings.TrimPrefix(server.URL, "https://")
-	dir, _ := filepath.Abs("preset")
+	cwd, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if resolved, err := filepath.EvalSymlinks(cwd); err == nil {
+		cwd = resolved
+	}
+	dir := filepath.Join(cwd, "preset")
 	for _, tc := range []struct {
 		args     []string
 		task     string
