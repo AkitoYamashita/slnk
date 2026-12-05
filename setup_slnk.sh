@@ -31,6 +31,8 @@ fi
 [[ "$repository" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || { echo 'Invalid repository' >&2; exit 1; }
 case "$(uname -s)/$(uname -m)" in
     Linux/x86_64) target=linux-x64 ;;
+    Linux/aarch64|Linux/arm64) target=linux-arm64 ;;
+    Linux/armv6l|Linux/armv7l) target=linux-arm ;;
     Darwin/x86_64) target=mac-intel ;;
     Darwin/arm64) target=mac-apple-silicon ;;
     *) echo 'No release for this OS/architecture. On Windows use setup_slnk.ps1.' >&2; exit 1 ;;

@@ -28,6 +28,25 @@ func TestRejectMismatchedTagBeforeBuild(t *testing.T) {
 		t.Fatal("created output before validation")
 	}
 }
+func TestTargetEnvSetsGOARMForLinuxARM(t *testing.T) {
+	has := func(env []string, want string) bool {
+		for _, v := range env {
+			if v == want {
+				return true
+			}
+		}
+		return false
+	}
+	armEnv := targetEnv("linux", "arm")
+	if !has(armEnv, "GOOS=linux") || !has(armEnv, "GOARCH=arm") || !has(armEnv, "GOARM=6") || !has(armEnv, "CGO_ENABLED=0") {
+		t.Fatalf("unexpected linux/arm env: %v", armEnv)
+	}
+	arm64Env := targetEnv("linux", "arm64")
+	if !has(arm64Env, "GOOS=linux") || !has(arm64Env, "GOARCH=arm64") || has(arm64Env, "GOARM=6") {
+		t.Fatalf("unexpected linux/arm64 env: %v", arm64Env)
+	}
+}
+
 func TestArchiveLayoutAndExecutableMode(t *testing.T) {
 	for _, isZip := range []bool{false, true} {
 		stage := t.TempDir()

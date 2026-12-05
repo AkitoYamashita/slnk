@@ -13,7 +13,7 @@ echo "\" <# " >/dev/null; bash -c 'set -e; script=$(curl -fsSL https://raw.githu
 
 ### サポート
 
-OS: `Windows x64`、`Linux x64`、`macOS Intel/Apple Silicon`  
+OS: `Windows x64`、`Linux x64/arm64/arm`、`macOS Intel/Apple Silicon`  
 環境: `Bash`、`Zsh`、`WSL`、`Git Bash`、`PowerShell`、`CommandPrompt`
 
 ## 導入

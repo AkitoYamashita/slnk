@@ -17,8 +17,29 @@ import (
 	"time"
 )
 
+func TestReleaseTarget(t *testing.T) {
+	cases := []struct {
+		goos, goarch string
+		want         string
+		ok           bool
+	}{
+		{"windows", "amd64", "windows-x64", true},
+		{"linux", "amd64", "linux-x64", true},
+		{"linux", "arm64", "linux-arm64", true},
+		{"linux", "arm", "linux-arm", true},
+		{"linux", "386", "", false},
+	}
+	for _, tc := range cases {
+		got, ok := releaseTarget(tc.goos, tc.goarch)
+		if got != tc.want || ok != tc.ok {
+			t.Errorf("releaseTarget(%q, %q) = (%q, %v), want (%q, %v)", tc.goos, tc.goarch, got, ok, tc.want, tc.ok)
+		}
+	}
+}
+
 func TestUpdateFromLocalRelease(t *testing.T) {
-	if runtime.GOARCH != "amd64" || (runtime.GOOS != "linux" && runtime.GOOS != "windows") {
+	targetName, ok := releaseTarget(runtime.GOOS, runtime.GOARCH)
+	if !ok {
 		t.Skip("no release for this target")
 	}
 	payload, err := os.ReadFile(testBinary)
@@ -26,7 +47,7 @@ func TestUpdateFromLocalRelease(t *testing.T) {
 		t.Fatal(err)
 	}
 	version := strings.TrimSpace(versionText)
-	bundle := "slnk-v" + version + "-" + runtime.GOOS + "-x64"
+	bundle := "slnk-v" + version + "-" + targetName
 	var archive bytes.Buffer
 	filename := bundle + ".zip"
 	if runtime.GOOS == "windows" {
@@ -110,7 +131,7 @@ func TestUpdateFromLocalRelease(t *testing.T) {
 }
 
 func TestUpdateConfirmation(t *testing.T) {
-	if runtime.GOARCH != "amd64" || (runtime.GOOS != "windows" && runtime.GOOS != "linux") {
+	if _, ok := releaseTarget(runtime.GOOS, runtime.GOARCH); !ok {
 		t.Skip("unsupported platform")
 	}
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

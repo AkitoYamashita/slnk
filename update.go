@@ -37,8 +37,24 @@ func updateCommand(args []string, out io.Writer) error {
 	return updateExecutable(exe, strings.TrimSpace(versionText), releaseAPI, releaseDownloads, os.Stdin, out)
 }
 
+func releaseTarget(goos, goarch string) (string, bool) {
+	switch goos + "/" + goarch {
+	case "windows/amd64":
+		return "windows-x64", true
+	case "linux/amd64":
+		return "linux-x64", true
+	case "linux/arm64":
+		return "linux-arm64", true
+	case "linux/arm":
+		return "linux-arm", true
+	default:
+		return "", false
+	}
+}
+
 func updateExecutable(exe, current, api, downloads string, in io.Reader, out io.Writer) error {
-	if runtime.GOARCH != "amd64" || (runtime.GOOS != "windows" && runtime.GOOS != "linux") {
+	target, ok := releaseTarget(runtime.GOOS, runtime.GOARCH)
+	if !ok {
 		return fmt.Errorf("no update asset for %s/%s", runtime.GOOS, runtime.GOARCH)
 	}
 	tmp, err := os.MkdirTemp("", "slnk-release-*")
@@ -80,7 +96,7 @@ func updateExecutable(exe, current, api, downloads string, in io.Reader, out io.
 		_, err := fmt.Fprintln(out, "Update canceled.")
 		return err
 	}
-	bundle := "slnk-" + release.Tag + "-" + runtime.GOOS + "-x64"
+	bundle := "slnk-" + release.Tag + "-" + target
 	archive, binary := bundle+".tar.gz", "slnk"
 	if runtime.GOOS == "windows" {
 		archive, binary = bundle+".zip", "slnk.exe"

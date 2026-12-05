@@ -41,15 +41,26 @@ func targetEnv(goos, arch string) []string {
 	for _, value := range os.Environ() {
 		key, _, _ := strings.Cut(value, "=")
 		switch strings.ToUpper(key) {
-		case "GOOS", "GOARCH", "CGO_ENABLED":
+		case "GOOS", "GOARCH", "GOARM", "CGO_ENABLED":
 			continue
 		}
 		result = append(result, value)
 	}
-	return append(result, "GOOS="+goos, "GOARCH="+arch, "CGO_ENABLED=0")
+	result = append(result, "GOOS="+goos, "GOARCH="+arch, "CGO_ENABLED=0")
+	if goos == "linux" && arch == "arm" {
+		result = append(result, "GOARM=6")
+	}
+	return result
 }
 func pack(goos, arch, tag string) error {
-	platforms := map[string]string{"windows/amd64": "windows-x64", "linux/amd64": "linux-x64", "darwin/amd64": "mac-intel", "darwin/arm64": "mac-apple-silicon"}
+	platforms := map[string]string{
+		"windows/amd64": "windows-x64",
+		"linux/amd64":   "linux-x64",
+		"linux/arm64":   "linux-arm64",
+		"linux/arm":     "linux-arm",
+		"darwin/amd64":  "mac-intel",
+		"darwin/arm64":  "mac-apple-silicon",
+	}
 	platform, ok := platforms[goos+"/"+arch]
 	if !ok {
 		return fmt.Errorf("unsupported target: %s/%s", goos, arch)

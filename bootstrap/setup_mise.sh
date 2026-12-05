@@ -13,6 +13,8 @@ case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) slnk="$script_dir/../slnk.exe";; esa
 [[ -x "$slnk" ]] || { printf 'slnk not found: %s\n' "$slnk" >&2; exit 1; }
 case "$(uname -s)/$(uname -m)" in
     Linux/x86_64) os=linux; platform=linux-x64-musl ;;
+    Linux/aarch64|Linux/arm64) os=linux; platform=linux-arm64-musl ;;
+    Linux/armv7l) os=linux; platform=linux-armv7-musl ;;
     Darwin/x86_64) os=darwin; platform=macos-x64 ;;
     Darwin/arm64) os=darwin; platform=macos-arm64 ;;
     MINGW*/x86_64|MSYS*/x86_64|CYGWIN*/x86_64) os=windows; platform=windows-x64 ;;

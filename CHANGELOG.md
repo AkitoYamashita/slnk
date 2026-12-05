@@ -3,6 +3,11 @@
 v0.1.0以降はローカルのGitタグとタグ間の差分から整理した変更履歴です。v0.0.1はタグ作成前の開発履歴として記載しています。日付はタグが指すコミットの日時（日本時間）を使用しています。
 各項目は、そのバージョンで追加・変更された内容を記載しています。
 
+## v1.2.4 — 2026-12-06
+
+- Linux ARM64（`aarch64` / `arm64` → `linux-arm64`）および 32bit Linux ARM（`armv6l` / `armv7l` → `linux-arm`、`GOARM=6`）向けの配布ビルド・導入スクリプト（`setup_slnk.sh`）・自己更新（`slnk update`）に対応しました。
+- `bootstrap/` の `setup_jq.sh`・`setup_yq.sh`・`setup_task.sh`・`setup_mise.sh` に Linux ARM 向けのアーキテクチャ分岐を追加しました（公式バイナリが存在する対象のみ）。
+
 ## v1.2.1 — 2026-12-05
 
 - Bash・PowerShellのbootstrapに、公開リポジトリのZIP URLを配列で指定して取得・展開する処理を追加しました。既定の配列は空で、必要なURLを追加した場合だけ取得します。

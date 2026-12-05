@@ -61,6 +61,46 @@ export BAD_HASH=1
 cd "$tmp/bad"
 if bash "$root/setup_slnk.sh" "$FIXTURE_VERSION"; then echo 'Bad checksum accepted' >&2; exit 1; fi
 [[ ! -e "$tmp/bad/slnk" ]]
+export BAD_HASH=0
+
+# Linux ARM (aarch64 / armv6l / armv7l) 向けのターゲット解決を検証する。
+for pair in "aarch64:linux-arm64" "armv6l:linux-arm" "armv7l:linux-arm"; do
+    arch="${pair%%:*}"
+    target="${pair#*:}"
+    mkdir -p "$tmp/source/slnk-v${FIXTURE_VERSION}-${target}" "$tmp/out-${arch}"
+    printf '#!/bin/sh\necho %s\n' "$target" > "$tmp/source/slnk-v${FIXTURE_VERSION}-${target}/slnk"
+    tar -czf "$tmp/source-${target}.tar.gz" -C "$tmp/source" "slnk-v${FIXTURE_VERSION}-${target}"
+    cat > "$tmp/mock/uname" <<MOCK
+#!/usr/bin/env bash
+case "\$1" in -s) echo Linux;; -m) echo ${arch};; esac
+MOCK
+    cat > "$tmp/mock/curl" <<MOCK
+#!/usr/bin/env bash
+set -eu
+out=''; url=''
+while [[ \$# -gt 0 ]]; do
+    case "\$1" in
+        -o) out="\$2"; shift 2;;
+        https:*) url="\$1"; shift;;
+        *) shift;;
+    esac
+done
+case "\$url" in
+    */slnk-v${FIXTURE_VERSION}-${target}.tar.gz.sha256)
+        if command -v sha256sum >/dev/null; then hash=\$(sha256sum "\$FIXTURE/source-${target}.tar.gz"); hash=\${hash%% *}
+        else hash=\$(shasum -a 256 "\$FIXTURE/source-${target}.tar.gz"); hash=\${hash%% *}; fi
+        printf '%s  %s\n' "\$hash" "slnk-v${FIXTURE_VERSION}-${target}.tar.gz" > "\$out";;
+    */slnk-v${FIXTURE_VERSION}-${target}.tar.gz)
+        cp "\$FIXTURE/source-${target}.tar.gz" "\$out";;
+    *) echo "Unexpected URL: \$url" >&2; exit 1;;
+esac
+MOCK
+    chmod +x "$tmp/mock/uname" "$tmp/mock/curl"
+    cd "$tmp/out-${arch}"
+    bash "$root/setup_slnk.sh" "$FIXTURE_VERSION"
+    cmp "$tmp/source/slnk-v${FIXTURE_VERSION}-${target}/slnk" "$tmp/out-${arch}/slnk"
+    [[ -x "$tmp/out-${arch}/slnk" ]]
+done
 echo '[OK] Bash installer tests'
 
 # Windows分岐はPowerShell呼び出しを模擬し、ネットワークや実インストールを避ける。

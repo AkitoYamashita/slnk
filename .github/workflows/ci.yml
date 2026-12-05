@@ -24,6 +24,18 @@ jobs:
             arch: amd64
             label: Linux x64
             asset: linux-x64
+          - os: ubuntu-22.04
+            goos: linux
+            arch: arm64
+            label: Linux arm64
+            asset: linux-arm64
+            cross: true
+          - os: ubuntu-22.04
+            goos: linux
+            arch: arm
+            label: Linux arm (ARMv6)
+            asset: linux-arm
+            cross: true
           - os: windows-2022
             goos: windows
             arch: amd64
@@ -57,7 +69,7 @@ jobs:
         shell: pwsh
         run: ./ci/test-setup.ps1
       - name: Test Unix setup without network
-        if: runner.os != 'Windows'
+        if: runner.os != 'Windows' && !matrix.cross
         shell: bash
         run: bash ci/test-setup.sh
       - name: Test shared command in Windows PowerShell
@@ -69,6 +81,7 @@ jobs:
         shell: pwsh
         run: ./ci/test-bootstrap.ps1
       - name: Test shared command in Bash
+        if: '!matrix.cross'
         shell: bash
         run: bash ci/test-bootstrap.sh
       - name: Test shared command in macOS zsh
@@ -76,14 +89,17 @@ jobs:
         shell: bash
         run: bash ci/test-bootstrap.sh --require-zsh
       - name: Format
+        if: '!matrix.cross'
         shell: pwsh
         run: |
           $files = git ls-files -- '*.go'
           $unformatted = gofmt -l $files
           if ($LASTEXITCODE -ne 0 -or $unformatted) { throw "Run gofmt: $unformatted" }
       - name: Vet
+        if: '!matrix.cross'
         run: go vet -mod=readonly ./...
       - name: Test native and fallback links
+        if: '!matrix.cross'
         run: go test -mod=readonly ./...
       - name: Build and package with notices
         shell: pwsh

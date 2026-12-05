@@ -68,12 +68,16 @@ tasks:
       - go run -mod=readonly ./ci/package -os '{{.TARGET_OS}}' -arch '{{.TARGET_ARCH}}'
 
   package:all:
-    desc: Windows x64・Linux x64・Mac Intel/Apple Siliconの配布物を作成
+    desc: Windows x64・Linux x64/arm64/arm・Mac Intel/Apple Siliconの配布物を作成
     cmds:
       - task: package
         vars: {TARGET_OS: windows, TARGET_ARCH: amd64}
       - task: package
         vars: {TARGET_OS: linux, TARGET_ARCH: amd64}
+      - task: package
+        vars: {TARGET_OS: linux, TARGET_ARCH: arm64}
+      - task: package
+        vars: {TARGET_OS: linux, TARGET_ARCH: arm}
       - task: package
         vars: {TARGET_OS: darwin, TARGET_ARCH: amd64}
       - task: package
