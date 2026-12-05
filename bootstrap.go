@@ -14,15 +14,12 @@ import (
 var bootstrapFiles embed.FS
 
 func toolCommand(args []string, out io.Writer) error {
+	if args[0] == "bootstrap" || args[0] == "preset" {
+		return setupCommand(args, out, os.Stderr)
+	}
 	if len(args) == 2 && (args[1] == "--help" || args[1] == "-h") {
 		_, err := fmt.Fprintln(out, "slnk download URL --output FILE [--sha256 HEX]\nslnk extract ARCHIVE --dest DIRECTORY\nslnk bootstrap")
 		return err
-	}
-	if args[0] == "bootstrap" {
-		if len(args) != 1 {
-			return fmt.Errorf("usage: slnk bootstrap")
-		}
-		return restoreBootstrap("bootstrap", out)
 	}
 	var positional, dest, hash string
 	for i := 1; i < len(args); i++ {

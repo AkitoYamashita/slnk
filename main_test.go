@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -12,6 +13,14 @@ import (
 var testBinary string
 
 func TestMain(m *testing.M) {
+	if os.Getenv("SLNK_TASK_FIXTURE") == "1" {
+		cwd, _ := os.Getwd()
+		fmt.Printf("task fixture: %s | %s\n", cwd, strings.Join(os.Args[1:], " "))
+		if len(os.Args) > 1 && os.Args[1] == "fail" {
+			os.Exit(9)
+		}
+		os.Exit(0)
+	}
 	tmp, err := os.MkdirTemp("", "slnk-cli-test-")
 	if err != nil {
 		panic(err)

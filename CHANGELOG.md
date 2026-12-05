@@ -3,6 +3,13 @@
 v0.1.0以降はローカルのGitタグとタグ間の差分から整理した変更履歴です。v0.0.1はタグ作成前の開発履歴として記載しています。日付はタグが指すコミットの日時（日本時間）を使用しています。
 各項目は、そのバージョンで追加・変更された内容を記載しています。
 
+## 未リリース
+
+- `slnk preset`を追加。既定で`AkitoYamashita/slnk-preset`の`main`を取得し、`preset/`へ展開して`task default`を実行します。`--host`・`--repo`（`--repository`）・`--branch`・`--task`で変更できます。
+- `slnk bootstrap`を、同梱ファイルで`bootstrap/`を作り直しOS別スクリプトを実行する動作へ変更しました。PATH追加の対話は維持します。
+- bootstrap / preset に`--no-refresh`（既存内容を使用）・`--no-run`（実行しない）を追加。通常実行は展開先の独自編集を置き換えます。取得・展開失敗時は既存内容を保持します。
+- 起動したスクリプト・Taskの終了コードを返し、presetではbootstrapの既定導入先からもTaskを探します。
+
 ## v1.2.6 — 2026-12-06
 
 - `slnk update` が macOS（Intel / Apple Silicon）のリリース取得にも対応しました。

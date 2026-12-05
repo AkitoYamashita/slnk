@@ -77,7 +77,7 @@ dotfiles:
 
 ## 初期ツールのセットアップ
 
-`slnk bootstrap`は、jq・yq・task・makers・mise・dasel・micro・herdrを導入するスクリプトと設定例を、カレントディレクトリの`bootstrap/`へ展開します。
+`slnk bootstrap`は、jq・yq・task・makers・mise・dasel・micro・herdrを導入する同梱スクリプトと設定例を、カレントディレクトリの`bootstrap/`へ再展開し、OSに合うスクリプトを実行します。WindowsはPowerShell、Linux/macOSはBashを使います。
 
 ```bash
 slnk bootstrap
@@ -97,12 +97,64 @@ bash ./bootstrap/bootstrap.sh
 .\bootstrap\bootstrap.ps1
 ```
 
-`bootstrap`を再実行しても既存ファイルは保持されます。
+**従来の展開専用から動作が変わりました。通常実行は`bootstrap/`全体を入れ替えてセットアップも実行します。** PATH追加の確認は引き続き表示します。`--yes`はありません。
+
+| オプション | bootstrap / preset 共通の動作 |
+| --- | --- |
+| 指定なし | 新しい内容へ入れ替えて実行 |
+| `--no-refresh` | 既存ディレクトリをそのまま実行。存在しない場合はエラー |
+| `--no-run` | 新しい内容へ入れ替えるだけ |
+| `--no-refresh --no-run` | 既存ディレクトリの存在・種類を確認するだけ |
+
+bootstrapの再展開元は、インストール済みslnkに同梱された内容です。新しいリリースの内容にする場合は、先に`slnk update`を実行してください。
+展開後にスクリプトを編集して使う場合は、`slnk bootstrap --no-run`で展開し、編集後は`slnk bootstrap --no-refresh`またはスクリプトを直接実行します。
 導入物は`bootstrap/`の外へ配置されるため、完了後はこのディレクトリを削除できます。
-利用する設定例`bootstrap/slnk-example.yaml`や残したい編集内容は、削除前に外へ保存してください。
+利用する設定例`bootstrap/slnk-example.yaml`や残したい編集内容は、再展開・削除前に外へ保存してください。
 必要になれば再生成できますが、削除した独自編集は復元されません。
 
-### ツールを個別に導入する
+## 公開プリセットのセットアップ
+
+`slnk preset`はGitを使わず公開リポジトリのZIPを取得し、カレントディレクトリの`preset/`へ展開して、その中で`task default`を実行します。`slnk`の配置ディレクトリで呼べば、`bootstrap/`と`preset/`が並びます。
+
+```sh
+slnk bootstrap
+slnk preset
+# プリセットの最新版を取得して、updateタスクを実行
+slnk preset --task update
+# 取得済みの定義を実行するだけ
+slnk preset --no-refresh
+# 実行せずに取得・展開するだけ
+slnk preset --no-run
+```
+
+PowerShellでカレントディレクトリの実行ファイルを使う場合は、`slnk`を`.\slnk.exe`に置き換えてください。失敗時は次のコマンドへ進めず、表示されたエラーを解消してください。
+
+省略値は次のとおりです。指定した取得元は保存せず、その呼び出し限りで使用します。
+
+```sh
+slnk preset --host github.com --repo AkitoYamashita/slnk-preset --branch main --task default
+```
+
+- `--repo`（別名`--repository`）は`owner/name`。`--branch`は取得ブランチ、`--task`は実行するタスク名です。
+- `--host`はスキームなしのHTTPSホスト名です。`/owner/repo/archive/refs/heads/branch.zip`形式に対応するGitHub互換ホストのみが対象です。GitLab等の異なる取得形式や、非公開リポジトリの認証には対応しません。
+- ZIPの最上位ディレクトリを1段取り除いて配置します。リポジトリ直下に`Taskfile.yml`などGo Taskが認識するTaskfileが必要です。
+- 通常実行では毎回取得します。取得・展開・Taskfileの存在確認が成功してから既存ディレクトリを入れ替えるので、それ以前の失敗では手元の内容を保持します。入れ替え後のタスク失敗では新しい定義を残し、子プロセスの終了コードを返します。
+- **再取得で`preset/`内の独自編集・追加ファイルは消えます。** 永続設定・認証情報・導入物は外へ置いてください。リポジトリのタスクはローカルで実行されるため、自分が実行してよい取得元を指定してください。
+- TaskはPATHから探し、見つからなければ`~/bin`、`~/.local/bin`も探します。presetの子プロセスにはこの2か所とslnkの実行ファイルディレクトリもPATHへ追加します。親シェルや永続PATHは変更しません。独自の導入先を使う場合は呼び出すシェルのPATHへ追加してください。
+- 展開済みの`preset/`へ移動して`task`や`task update`を直接実行することもできます。導入・更新内容はプリセット側で定義し、slnkはツール一覧を持ちません。
+
+最小の`Taskfile.yml`例:
+
+```yaml
+version: '3'
+
+tasks:
+  default:
+    cmds:
+      - echo "slnk-preset default task executed"
+```
+
+## ツールを個別に導入する
 
 各`setup_*`は個別に実行できます。dasel・micro・herdrの取得にはmiseを、それ以外のツールの取得には親ディレクトリのslnkを使います。
 
