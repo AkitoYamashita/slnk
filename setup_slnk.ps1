@@ -14,8 +14,9 @@ $arch = if ($env:PROCESSOR_ARCHITEW6432) { $env:PROCESSOR_ARCHITEW6432 } else { 
 if ($arch -ne 'AMD64') { throw "No Windows release for architecture: $arch" }
 [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 if ($Version -eq 'latest') {
-    $release = Invoke-RestMethod "https://api.github.com/repos/$Repository/releases/latest"
-    $Version = $release.tag_name
+    $response = Invoke-WebRequest -UseBasicParsing -Method Head "https://github.com/$Repository/releases/latest"
+    $resolved = if ($response.BaseResponse.ResponseUri) { $response.BaseResponse.ResponseUri.AbsoluteUri } else { $response.BaseResponse.RequestMessage.RequestUri.AbsoluteUri }
+    $Version = ($resolved -split '/')[-1]
 }
 $Version = $Version -replace '^v', ''
 if ($Version -notmatch '^\d+\.\d+\.\d+(-[A-Za-z0-9.-]+)?(\+[A-Za-z0-9.-]+)?$') { throw 'Invalid release version' }

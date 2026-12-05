@@ -30,7 +30,14 @@ function Invoke-RestMethod {
     return @{ tag_name = "v$fixtureVersion" }
 }
 function Invoke-WebRequest {
-    param([switch]$UseBasicParsing, $Uri, $OutFile)
+    param([switch]$UseBasicParsing, $Uri, $OutFile, $Method)
+    if ($Uri.EndsWith('/releases/latest')) {
+        return [pscustomobject]@{
+            BaseResponse = [pscustomobject]@{
+                ResponseUri = [uri]"https://github.com/AkitoYamashita/slnk/releases/tag/v$fixtureVersion"
+            }
+        }
+    }
     $global:SlnkSetupTestDownloads++
     if ($Uri.EndsWith('.sha256')) {
         $hash = if ($global:SlnkSetupTestBadHash) { '0' * 64 } else { (Get-FileHash "$temp/source.zip").Hash }

@@ -4,19 +4,18 @@
 set -euo pipefail
 [[ $# -le 1 ]] || { echo 'Too many arguments' >&2; exit 2; }
 install_dir=${1:-"$HOME/bin"}
-tool=task
 # スクリプトの親ディレクトリに配置したslnkを使う。PATHは検索しない。
 script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 slnk="$script_dir/../slnk"
 case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) slnk="$script_dir/../slnk.exe";; esac
 [[ -x "$slnk" ]] || { printf 'slnk not found: %s\n' "$slnk" >&2; exit 1; }
 case "$(uname -s)/$(uname -m)" in
-    Linux/x86_64) os=linux; arch=amd64; rust=x86_64-unknown-linux-musl; py=x86_64-unknown-linux-gnu ;;
-    Linux/aarch64|Linux/arm64) os=linux; arch=arm64; rust=aarch64-unknown-linux-musl; py=aarch64-unknown-linux-gnu ;;
-    Linux/armv6l|Linux/armv7l) os=linux; arch=arm; rust=arm-unknown-linux-musleabihf; py=armv7-unknown-linux-gnueabihf ;;
-    Darwin/x86_64) os=darwin; arch=amd64; rust=x86_64-apple-darwin; py=x86_64-apple-darwin ;;
-    Darwin/arm64) os=darwin; arch=arm64; rust=aarch64-apple-darwin; py=aarch64-apple-darwin ;;
-    MINGW*/x86_64|MSYS*/x86_64|CYGWIN*/x86_64) os=windows; arch=amd64; rust=x86_64-pc-windows-msvc; py=x86_64-pc-windows-msvc ;;
+    Linux/x86_64) os=linux; arch=amd64 ;;
+    Linux/aarch64|Linux/arm64) os=linux; arch=arm64 ;;
+    Linux/armv6l|Linux/armv7l) os=linux; arch=arm ;;
+    Darwin/x86_64) os=darwin; arch=amd64 ;;
+    Darwin/arm64) os=darwin; arch=arm64 ;;
+    MINGW*/x86_64|MSYS*/x86_64|CYGWIN*/x86_64) os=windows; arch=amd64 ;;
     *) echo 'Unsupported OS/architecture' >&2; exit 1 ;;
 esac
 # Windowsでも対応PS1を必要とせず、このファイルだけで処理する。

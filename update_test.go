@@ -27,6 +27,8 @@ func TestReleaseTarget(t *testing.T) {
 		{"linux", "amd64", "linux-x64", true},
 		{"linux", "arm64", "linux-arm64", true},
 		{"linux", "arm", "linux-arm", true},
+		{"darwin", "amd64", "mac-intel", true},
+		{"darwin", "arm64", "mac-apple-silicon", true},
 		{"linux", "386", "", false},
 	}
 	for _, tc := range cases {

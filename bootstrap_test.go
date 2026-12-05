@@ -110,7 +110,7 @@ func TestBootstrapMockInstall(t *testing.T) {
 					script = strings.Replace(script, "& $mise install-into "+name+"@latest $work", "if (!(Test-Path -LiteralPath $mise)) {throw 'missing mise'}; [IO.Directory]::CreateDirectory($work) | Out-Null; [IO.File]::WriteAllText((Join-Path $work '"+name+".exe'),'fixture'); $LASTEXITCODE=0", 1)
 					script = strings.Replace(script, "(Get-Command "+name+" -CommandType Application -ErrorAction SilentlyContinue)", "$false", 1)
 				}
-				if file.Name() == "setup_dasel.sh" || file.Name() == "setup_herdr.sh" {
+				if file.Name() == "setup_dasel.sh" || file.Name() == "setup_micro.sh" || file.Name() == "setup_herdr.sh" {
 					name := strings.TrimSuffix(strings.TrimPrefix(file.Name(), "setup_"), ".sh")
 					script = strings.Replace(script, `found=$(command -v "`+name+`" || true)`, "found=''", 1)
 				}

@@ -4,7 +4,6 @@
 set -euo pipefail
 [[ $# -le 2 ]] || { echo 'Too many arguments' >&2; exit 2; }
 install_dir=${1:-"$HOME/bin"}
-tool=makers
 # 第2引数はjqのパス（省略時は配置先のjqまたはPATH）。
 jq_bin=${2:-"$install_dir/jq"}
 # スクリプトの親ディレクトリに配置したslnkを使う。PATHは検索しない。
@@ -13,19 +12,19 @@ slnk="$script_dir/../slnk"
 case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) slnk="$script_dir/../slnk.exe";; esac
 [[ -x "$slnk" ]] || { printf 'slnk not found: %s\n' "$slnk" >&2; exit 1; }
 case "$(uname -s)/$(uname -m)" in
-    Linux/x86_64) os=linux; arch=amd64; rust=x86_64-unknown-linux-musl; py=x86_64-unknown-linux-gnu ;;
+    Linux/x86_64) os=linux; rust=x86_64-unknown-linux-musl ;;
     Linux/aarch64|Linux/arm64|Linux/armv6l|Linux/armv7l)
         printf '[SKIP] makers has no official release for %s/%s\n' "$(uname -s)" "$(uname -m)"
         exit 0
         ;;
-    Darwin/x86_64) os=darwin; arch=amd64; rust=x86_64-apple-darwin; py=x86_64-apple-darwin ;;
-    Darwin/arm64) os=darwin; arch=arm64; rust=aarch64-apple-darwin; py=aarch64-apple-darwin ;;
-    MINGW*/x86_64|MSYS*/x86_64|CYGWIN*/x86_64) os=windows; arch=amd64; rust=x86_64-pc-windows-msvc; py=x86_64-pc-windows-msvc ;;
+    Darwin/x86_64) os=darwin; rust=x86_64-apple-darwin ;;
+    Darwin/arm64) os=darwin; rust=aarch64-apple-darwin ;;
+    MINGW*/x86_64|MSYS*/x86_64|CYGWIN*/x86_64) os=windows; rust=x86_64-pc-windows-msvc ;;
     *) echo 'Unsupported OS/architecture' >&2; exit 1 ;;
 esac
 # Windowsでも対応PS1を必要とせず、このファイルだけで処理する。
-ext=''; suffix=tar.gz
-if [[ "$os" == windows ]]; then ext=.exe; suffix=zip; fi
+ext=''
+if [[ "$os" == windows ]]; then ext=.exe; fi
 run_slnk() {
     local args=("$@") i
     if [[ "$os" == windows ]]; then

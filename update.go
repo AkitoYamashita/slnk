@@ -47,6 +47,10 @@ func releaseTarget(goos, goarch string) (string, bool) {
 		return "linux-arm64", true
 	case "linux/arm":
 		return "linux-arm", true
+	case "darwin/amd64":
+		return "mac-intel", true
+	case "darwin/arm64":
+		return "mac-apple-silicon", true
 	default:
 		return "", false
 	}

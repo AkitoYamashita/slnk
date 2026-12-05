@@ -77,6 +77,15 @@ func downloadFile(address, destination, expected string) error {
 	if expected != "" && !strings.EqualFold(hex.EncodeToString(hash.Sum(nil)), expected) {
 		return fmt.Errorf("SHA-256 mismatch")
 	}
+	if err := os.Chmod(tmp.Name(), 0644); err != nil {
+		return err
+	}
+	if err := os.Link(tmp.Name(), destination); err == nil {
+		return nil
+	} else if errors.Is(err, os.ErrExist) {
+		return err
+	}
+	// Fallback for filesystems without hard links (e.g. FAT32/exFAT).
 	in, err := os.Open(tmp.Name())
 	if err != nil {
 		return err

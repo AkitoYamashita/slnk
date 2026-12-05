@@ -2,7 +2,8 @@
 set -euo pipefail
 install_dir=${1:-"$HOME/bin"}
 mkdir -p -- "$install_dir"
-if [[ -e "$install_dir/micro" || -L "$install_dir/micro" ]]; then
+found=$(command -v "micro" || true)
+if [[ -e "$install_dir/micro" || -L "$install_dir/micro" || -n "$found" ]]; then
     echo '[SKIP] micro already exists'
     exit 0
 fi
