@@ -105,15 +105,6 @@ func TestBootstrapMockInstall(t *testing.T) {
 					t.Fatal(err)
 				}
 				script := string(content)
-				if file.Name() == "setup_dasel.ps1" || file.Name() == "setup_micro.ps1" || file.Name() == "setup_herdr.ps1" {
-					name := strings.TrimSuffix(strings.TrimPrefix(file.Name(), "setup_"), ".ps1")
-					script = strings.Replace(script, "& $mise install-into "+name+"@latest $work", "if (!(Test-Path -LiteralPath $mise)) {throw 'missing mise'}; [IO.Directory]::CreateDirectory($work) | Out-Null; [IO.File]::WriteAllText((Join-Path $work '"+name+".exe'),'fixture'); $LASTEXITCODE=0", 1)
-					script = strings.Replace(script, "(Get-Command "+name+" -CommandType Application -ErrorAction SilentlyContinue)", "$false", 1)
-				}
-				if file.Name() == "setup_dasel.sh" || file.Name() == "setup_micro.sh" || file.Name() == "setup_herdr.sh" {
-					name := strings.TrimSuffix(strings.TrimPrefix(file.Name(), "setup_"), ".sh")
-					script = strings.Replace(script, `found=$(command -v "`+name+`" || true)`, "found=''", 1)
-				}
 				if windows {
 					script = strings.ReplaceAll(script, "slnk.exe", "slnk.ps1")
 				}
@@ -156,7 +147,7 @@ func TestBootstrapMockInstall(t *testing.T) {
 			if windows {
 				suffix = ".exe"
 			}
-			tools := []string{"jq", "yq", "task", "mise", "makers", "dasel", "micro", "herdr"}
+			tools := []string{"jq", "yq", "task", "mise"}
 			for _, name := range tools {
 				if _, err := os.Stat(filepath.Join(bin, name+suffix)); err != nil {
 					t.Fatal(err)
@@ -188,18 +179,6 @@ func TestBootstrapMockInstall(t *testing.T) {
 				}
 				if err := os.WriteFile(filepath.Join(isolated, fakeName), []byte(fake), 0755); err != nil {
 					t.Fatal(err)
-				}
-				if tool == "dasel" || tool == "micro" || tool == "herdr" {
-					dest := filepath.ToSlash(filepath.Join(isolated, "custom bin"))
-					mise := filepath.ToSlash(filepath.Join(bin, "mise"+suffix))
-					args := []string{dest, mise}
-					if windows {
-						args = []string{"-InstallDir", dest, "-MisePath", mise}
-					}
-					invoke("", args...)
-					if _, err := os.Stat(filepath.Join(dest, tool+suffix)); err != nil {
-						t.Fatal(err)
-					}
 				}
 				if got := invoke(""); !strings.Contains(got, "[SKIP]") || strings.Contains(got, "[OK] installed:") {
 					t.Fatal(got)
@@ -272,7 +251,6 @@ esac
 if [[ "$op" == download ]]; then
  case "$dest" in
   */jq) printf '#!/usr/bin/env bash\necho https://fixtures.invalid/archive\n' > "$dest" ;;
-  */mise) printf '%s\n' '#!/usr/bin/env bash' '[[ "$1" == install-into && ( "$2" == dasel@latest || "$2" == micro@latest || "$2" == herdr@latest ) ]] || exit 12' 'name=${2%@latest}; mkdir -p "$3/bin"; echo "#!/bin/sh" > "$3/bin/$name"; chmod +x "$3/bin/$name"' > "$dest" ;;
   *) echo fixture > "$dest" ;;
  esac
 elif [[ "$op" == extract ]]; then
@@ -280,7 +258,6 @@ elif [[ "$op" == extract ]]; then
  case "$src" in
   */first.zip|*/second.zip) name=${src##*/}; name=${name%.zip}; mkdir -p "$dest/$name-main"; echo fixture > "$dest/$name-main/README.md" ;;
   */task.tar.gz) echo fixture > "$dest/task" ;;
-  */makers.zip) mkdir -p "$dest/bundle"; echo fixture > "$dest/bundle/makers" ;;
   *) exit 9 ;;
  esac
 else exit 8
@@ -294,15 +271,12 @@ if ($src.StartsWith('https://github.com/fixture/') -or [IO.Path]::GetFileName($s
  [IO.File]::AppendAllText($log, $op+' '+$name+[Environment]::NewLine)
 }
 if ($op -eq 'download') {
- if ($dest.EndsWith('makers.json')) {
-  $data='{"assets":[{"name":"cargo-make-v0.0.0-x86_64-pc-windows-msvc.zip","browser_download_url":"https://fixtures.invalid/makers"}]}'
- } elseif ($dest.EndsWith('mise.json')) {
+ if ($dest.EndsWith('mise.json')) {
   $data='{"assets":[{"name":"mise-v2026.12.2-windows-x64.exe","browser_download_url":"https://fixtures.invalid/mise"}]}'
  } else { $data='fixture' }
  [IO.File]::WriteAllText($dest,$data)
 } elseif ($op -eq 'extract') {
  if ($src.EndsWith('task.zip')) { $file=Join-Path $dest 'task.exe' }
- elseif ($src.EndsWith('makers.zip')) { $file=Join-Path $dest 'bundle/makers.exe' }
  elseif ([IO.Path]::GetFileName($src) -in @('first.zip','second.zip')) { $name=[IO.Path]::GetFileNameWithoutExtension($src); $file=Join-Path $dest ($name+'-main/README.md') }
  else { throw 'unexpected archive' }
  [IO.Directory]::CreateDirectory((Split-Path $file -Parent)) | Out-Null

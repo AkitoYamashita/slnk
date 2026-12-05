@@ -46,14 +46,7 @@ fi
 for tool in jq yq task; do bash "$script_dir/setup_$tool.sh" "$install_dir"; done
 jq_bin="$install_dir/jq"
 [[ -x "$jq_bin" ]] || jq_bin=$(command -v jq)
-for tool in makers mise; do bash "$script_dir/setup_$tool.sh" "$install_dir" "$jq_bin"; done
-mise_bin="$install_dir/mise"
-[[ -x "$mise_bin" ]] || mise_bin=$(command -v mise || true)
-if [[ -n "$mise_bin" && -x "$mise_bin" ]]; then
-    for tool in dasel micro herdr; do bash "$script_dir/setup_$tool.sh" "$install_dir" "$mise_bin"; done
-else
-    echo '[SKIP] dasel/micro/herdr (mise not available)'
-fi
+bash "$script_dir/setup_mise.sh" "$install_dir" "$jq_bin"
 
 
 # 取得したい公開リポジトリのZIP URLを追加する。不要なら配列を空にする。

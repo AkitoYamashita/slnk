@@ -37,13 +37,8 @@ Add-PathEntry $localBin
 if (!(Test-PathEntry $InstallDir $homeBin) -and !(Test-PathEntry $InstallDir $localBin)) {
     Add-PathEntry $InstallDir
 }
-foreach ($tool in 'jq','yq','task','makers','mise') {
+foreach ($tool in 'jq','yq','task','mise') {
     & "$PSScriptRoot/setup_$tool.ps1" -InstallDir $InstallDir
-}
-$mise = Join-Path $InstallDir 'mise.exe'
-if (!(Test-Path -LiteralPath $mise -PathType Leaf)) { $mise = (Get-Command mise -CommandType Application -ErrorAction Stop).Source }
-foreach ($tool in 'dasel','micro','herdr') {
-    & "$PSScriptRoot/setup_$tool.ps1" -InstallDir $InstallDir -MisePath $mise
 }
 
 

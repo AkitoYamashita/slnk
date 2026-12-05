@@ -34,10 +34,7 @@ OS: `Windows x64`、`Linux x64/arm64/arm`、`macOS Intel/Apple Silicon`
 
 ## 設定と使い方
 
-[bootstrap/slnk-example.yaml](bootstrap/slnk-example.yaml)を参考に、自分のパスを書いた設定を作成してください。
-設定ファイルの既定位置は、実行時のカレントディレクトリにある`slnk.yaml`です。  
-ソースリポジトリやバイナリをその場所に置く必要はなく、`--config`で任意の設定ファイルを指定できます。  
-サンプルは架空のパスを使っているため、そのままではリンクを作成できません。
+カレントディレクトリの `slnk.yaml`（または `--config <path>`）を読み込みます。記述例は [bootstrap/slnk-example.yaml](bootstrap/slnk-example.yaml) を参照してください。
 
 ```yaml
 dotfiles:
@@ -45,99 +42,60 @@ dotfiles:
     dest: ~/.gitconfig
 ```
 
-以下はバイナリのあるディレクトリから呼ぶ例です。PowerShellでは`./slnk`を`.\slnk.exe`に置き換えてください。
-
 ```sh
-./slnk --config ./my-slnk.yaml status
-./slnk --config ./my-slnk.yaml install dotfiles
-./slnk --config ./my-slnk.yaml uninstall dotfiles
+./slnk status                  # PowerShellでは .\slnk.exe
+./slnk install [group]
+./slnk uninstall [group]
 ```
 
 | コマンド | 動作 |
 | --- | --- |
-| `slnk` / `slnk status` | 設定されたリンクの状態を確認 |
-| `slnk install [group]` | 存在しないリンクを作成 |
-| `slnk uninstall [group]` | 設定とリンク先が一致するリンクだけを削除 |
-| `slnk uninstall -f [group]` | 既存の実ファイル・ディレクトリも削除 |
+| `slnk` / `slnk status` | リンク状態を確認 |
+| `slnk install [group]` | 未作成のリンクを作成（既存ファイル・別リンクは上書きしない） |
+| `slnk uninstall [group]` | 設定と一致するリンクのみ削除 |
+| `slnk uninstall -f [group]` | 既存の実ファイル・ディレクトリも削除（通常不要） |
 
-グループ省略時は全グループを設定順に処理します。`-f`は実データを削除するため、
-通常のリンク解除には不要です。`install`は既存ファイルや別のリンクを上書きせず通知します。
-更新・置換が必要な場合は、競合したパスを確認して明示的に解決してください。
-
-`src`はリンク元、`dest`は作成するリンクです。`via`を指定すると`dest -> via -> src`の二段リンクになります。
-`src@windows`、`via@mac`、`dest@linux`のようにフィールド単位でOS別指定ができます。
-該当OSの指定がない場合、またはnull/falseの場合は共通値を使い、解決後に`src`または`dest`がなければそのエントリを対象外とします。
-
-既存の実体・リンクは上書きせず、通常のuninstallは設定と一致するリンクだけを削除します。
-不明なグループ、不正な設定型・空パスはエラーになります。
-パス中の環境変数やコマンド置換は展開しません。WindowsではホームにUSERPROFILEを優先し、
-設定の`/c/...`形式をネイティブパスへ変換します。
-
-状態表示はグループ・`dest -> via -> src`の順で、ホーム配下は`~/`に短縮します。
+- グループ省略時は全グループを順に処理します。
+- `via` を指定すると `dest -> via -> src` の二段リンクになります。
+- `src@windows`・`via@mac`・`dest@linux` のように OS 別指定ができます。該当 OS の指定がない（または `null`/`false`）場合は共通値を使い、共通値もなければその OS ではスキップされます（例：`dest@windows` だけ書けば Windows 専用）。
+- パス展開は先頭の `~/` のみです（`$HOME`・`%APPDATA%` などの環境変数やコマンド置換は非展開）。Windows では `~/` に `USERPROFILE` を優先し、`/c/...` 形式は自動で `c:/...` へ変換します。
 
 ## 初期ツールのセットアップ
 
-`slnk bootstrap`は、jq・yq・task・makers・mise・dasel・micro・herdrを導入する同梱スクリプトと設定例を、カレントディレクトリの`bootstrap/`へ再展開し、OSに合うスクリプトを実行します。WindowsはPowerShell、Linux/macOSはBashを使います。
+`slnk bootstrap` で同梱スクリプトを `bootstrap/` へ再展開し、`jq`・`yq`・`task`・`mise` を `~/bin` へ導入します（Windows は PowerShell、Linux/macOS は Bash。未登録の PATH は追加を確認）。
 
-```bash
+```sh
 slnk bootstrap
 ```
-
-PowerShellでカレントディレクトリの実行ファイルを使う場合は、`slnk`を`.\slnk.exe`に置き換えてください。
-セットアップスクリプトは自身の親ディレクトリにある`slnk` / `slnk.exe`を使うため、その実行ファイルがある場所でbootstrapを展開します。
-
-`bootstrap.sh` / `bootstrap.ps1`は、導入先のディレクトリを作成し、各`setup_*`へ配置先を渡して呼び出すプリセットです。
-全ツールの配置先は既定で `~/bin` です。既定値は起動するスクリプトの冒頭で変更できます。実行時だけ変更するには `bash ./bootstrap/bootstrap.sh /path/to/bin` または `.\bootstrap\bootstrap.ps1 -InstallDir D:\tools\bin` のように指定します。`~/bin`、`~/.local/bin`、配置先の順に PATH を確認し、含まれていないディレクトリはそれぞれ追加するか尋ねます。同じディレクトリは一度だけ確認します。承認すると Windows ではユーザー PATH、Bash / Zsh ではシェルの初期化ファイルに保存します。Enter または n でもセットアップは続行します。
-
-```bash
-bash ./bootstrap/bootstrap.sh
-```
-
-```powershell
-.\bootstrap\bootstrap.ps1
-```
-
-**従来の展開専用から動作が変わりました。通常実行は`bootstrap/`全体を入れ替えてセットアップも実行します。** PATH追加の確認は引き続き表示します。`--yes`はありません。
 
 | オプション | bootstrap / preset 共通の動作 |
 | --- | --- |
 | 指定なし | 新しい内容へ入れ替えて実行 |
-| `--no-refresh` | 既存ディレクトリをそのまま実行。存在しない場合はエラー |
+| `--no-refresh` | 既存ディレクトリをそのまま実行（未存在はエラー） |
 | `--no-run` | 新しい内容へ入れ替えるだけ |
-| `--no-refresh --no-run` | 既存ディレクトリの存在・種類を確認するだけ |
 
-bootstrapの再展開元は、インストール済みslnkに同梱された内容です。新しいリリースの内容にする場合は、先に`slnk update`を実行してください。
-展開後にスクリプトを編集して使う場合は、`slnk bootstrap --no-run`で展開し、編集後は`slnk bootstrap --no-refresh`またはスクリプトを直接実行します。
-導入物は`bootstrap/`の外へ配置されるため、完了後はこのディレクトリを削除できます。
-利用する設定例`bootstrap/slnk-example.yaml`や残したい編集内容は、再展開・削除前に外へ保存してください。
-必要になれば再生成できますが、削除した独自編集は復元されません。
+- 最新の同梱スクリプトを使う場合は先に `slnk update` を実行してください。
+- 導入物は `bootstrap/` の外へ配置されるため、完了後は `bootstrap/` を削除できます（残したい編集や設定例は外へ退避してください）。
+
+### 個別に導入する
+
+`bootstrap/setup_<tool>.{sh,ps1}` はツール単位で直接実行できます（親ディレクトリの `slnk` を使用）。
+
+```sh
+bash ./bootstrap/setup_jq.sh "$HOME/bin"          # Bash
+.\bootstrap\setup_jq.ps1 -InstallDir "$HOME/bin"  # PowerShell
+```
 
 ## 公開プリセットのセットアップ
 
-`slnk preset`で公開プリセットを`preset/`へ取得・再展開し、`task default`を実行できます。
+`slnk preset` で公開プリセットを `preset/` へ取得・再展開し、`task default` を実行できます。
 
 ```sh
 slnk preset
 ```
 
-既定のプリセットとカスタマイズ方法は [AkitoYamashita/slnk-preset](https://github.com/AkitoYamashita/slnk-preset) を参照してください。
-取得元や実行タスクの変更は`slnk preset --help`で確認できます。`--no-refresh`・`--no-run`も利用できます。
-
-## ツールを個別に導入する
-
-`bootstrap/setup_*` はツール単位で個別実行できます。`dasel`・`micro`・`herdr` は `mise` を、それ以外は親ディレクトリの `slnk` を使います（Windows で `mise` 系を個別導入する場合は PowerShell 版を使用してください）。
-
-```bash
-bash ./bootstrap/setup_jq.sh "$HOME/bin"
-bash ./bootstrap/setup_micro.sh "$HOME/bin" "$HOME/bin/mise"
-```
-
-```powershell
-.\bootstrap\setup_jq.ps1 -InstallDir "$HOME/bin"
-.\bootstrap\setup_micro.ps1 -InstallDir "$HOME/bin" -MisePath "$HOME/bin/mise.exe"
-```
-
-第2引数（Bash）および `-MisePath`（PowerShell）は省略可能で、省略時は配置先・PATH の順で `jq` / `mise` を探索します。`mise` 系のツールも指定先へバイナリのみ配置するため、`mise` のグローバル設定やシェル有効化は不要です。
+既定のプリセットとカスタマイズ方法は [AkitoYamashita/slnk-preset](https://github.com/AkitoYamashita/slnk-preset) を参考にしてください。
+取得元や実行タスクの変更は `slnk preset --help` で確認できます（`--no-refresh`・`--no-run` 対応）。
 
 ## ファイルのダウンロードと展開
 
@@ -146,20 +104,9 @@ bash ./bootstrap/setup_micro.sh "$HOME/bin" "$HOME/bin/mise"
 
 Payara Server Community 6.2025.1 の ZIP を作業ディレクトリに取得して展開する例です。Windows と Linux は同じ配布物を使います。最後のバージョン確認には JDK 17 を用意してください。[配布元（Maven Central）](https://repo.maven.apache.org/maven2/fish/payara/distributions/payara/6.2025.1/)
 
-PowerShell:
-
-```powershell
-.\slnk.exe download 'https://repo.maven.apache.org/maven2/fish/payara/distributions/payara/6.2025.1/payara-6.2025.1.zip' --output ./payara.zip
-.\slnk.exe extract ./payara.zip --dest ./tools
-.\tools\payara6\bin\asadmin.bat version --local=true
-```
-
-Bash:
-
 ```bash
 ./slnk download 'https://repo.maven.apache.org/maven2/fish/payara/distributions/payara/6.2025.1/payara-6.2025.1.zip' --output ./payara.zip
-./slnk extract ./payara.zip --dest ./tools
-bash ./tools/payara6/bin/asadmin version --local=true
+./slnk extract ./payara.zip --dest ./opt
+bash ./opt/payara6/bin/asadmin version --local=true
 ```
 
-`version --local=true` は展開した Payara Server のバージョンを表示します。ドメインの起動は不要です。
