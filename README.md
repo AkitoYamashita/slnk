@@ -34,7 +34,7 @@ OS: `Windows x64`、`Linux x64/arm64/arm`、`macOS Intel/Apple Silicon`
 
 ## 設定と使い方
 
-カレントディレクトリの `slnk.yaml`（または `--config <path>`）を読み込みます。記述例は [bootstrap/slnk-example.yaml](bootstrap/slnk-example.yaml) を参照してください。
+カレントディレクトリの `slnk.yaml`（または `--config <path>`）を読み込みます。記述例は [.bootstrap/slnk-example.yaml](.bootstrap/slnk-example.yaml) を参照してください。
 
 ```yaml
 dotfiles:
@@ -62,7 +62,7 @@ dotfiles:
 
 ## 初期ツールのセットアップ
 
-`slnk bootstrap` で同梱スクリプトを `bootstrap/` へ再展開し、`jq`・`yq`・`task`・`mise` を `~/bin` へ導入します（Windows は PowerShell、Linux/macOS は Bash。未登録の PATH は追加を確認）。
+`slnk bootstrap` で同梱スクリプトを `.bootstrap/` へ再展開し、`jq`・`yq`・`task`・`mise` を `~/bin` へ導入します（Windows は PowerShell、Linux/macOS は Bash。未登録の PATH は追加を確認）。
 
 ```sh
 slnk bootstrap
@@ -75,20 +75,20 @@ slnk bootstrap
 | `--no-run` | 新しい内容へ入れ替えるだけ |
 
 - 最新の同梱スクリプトを使う場合は先に `slnk update` を実行してください。
-- 導入物は `bootstrap/` の外へ配置されるため、完了後は `bootstrap/` を削除できます（残したい編集や設定例は外へ退避してください）。
+- 導入物は `.bootstrap/` の外へ配置されるため、完了後は `.bootstrap/` を削除できます（残したい編集や設定例は外へ退避してください）。
 
 ### 個別に導入する
 
-`bootstrap/setup_<tool>.{sh,ps1}` はツール単位で直接実行できます（親ディレクトリの `slnk` を使用）。
+`.bootstrap/setup_<tool>.{sh,ps1}` はツール単位で直接実行できます（親ディレクトリの `slnk` を使用）。
 
 ```sh
-bash ./bootstrap/setup_jq.sh "$HOME/bin"          # Bash
-.\bootstrap\setup_jq.ps1 -InstallDir "$HOME/bin"  # PowerShell
+bash ./.bootstrap/setup_jq.sh "$HOME/bin"          # Bash
+.\.bootstrap\setup_jq.ps1 -InstallDir "$HOME/bin"  # PowerShell
 ```
 
 ## 公開プリセットのセットアップ
 
-`slnk preset` で公開プリセットを `preset/` へ取得・再展開し、`task default` を実行できます。
+`slnk preset` で公開プリセットを `.preset/` へ取得・再展開し、`task default` を実行できます。
 
 ```sh
 slnk preset

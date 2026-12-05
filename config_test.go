@@ -82,7 +82,7 @@ func TestYAMLMerge(t *testing.T) {
 	}
 }
 func TestPublicExample(t *testing.T) {
-	data, err := os.ReadFile("bootstrap/slnk-example.yaml")
+	data, err := os.ReadFile(".bootstrap/slnk-example.yaml")
 	if err != nil {
 		t.Fatal(err)
 	}

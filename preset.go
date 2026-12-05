@@ -32,7 +32,7 @@ func parseSetupOptions(args []string, out io.Writer) (setupOptions, error) {
 		f.StringVar(&o.task, "task", o.task, "Task task name")
 	}
 	f.Usage = func() {
-		fmt.Fprintf(out, "Usage: slnk %s [options]\nRefresh ./%s and run by default. Refresh replaces local edits.\n", args[0], args[0])
+		fmt.Fprintf(out, "Usage: slnk %s [options]\nRefresh ./.%s and run by default. Refresh replaces local edits.\n", args[0], args[0])
 		f.PrintDefaults()
 	}
 	if err := f.Parse(args[1:]); err != nil {
@@ -102,7 +102,7 @@ func setupCommand(args []string, out, stderr io.Writer) error {
 
 // Refresh is staged beside the destination; failed downloads never touch existing files.
 func prepareSetup(kind string, o setupOptions, out io.Writer, download func(string, string) error, run func(string) error) error {
-	dest, err := filepath.Abs(kind)
+	dest, err := filepath.Abs("." + kind)
 	if err != nil {
 		return err
 	}

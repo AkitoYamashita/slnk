@@ -80,10 +80,11 @@ func TestSetupRefreshAndRun(t *testing.T) {
 			for _, noRun := range []bool{false, true} {
 				t.Run(kind+stringBool(noRefresh)+stringBool(noRun), func(t *testing.T) {
 					t.Chdir(t.TempDir())
-					if err := os.Mkdir(kind, 0755); err != nil {
+					dirName := "." + kind
+					if err := os.Mkdir(dirName, 0755); err != nil {
 						t.Fatal(err)
 					}
-					old := filepath.Join(kind, "old.txt")
+					old := filepath.Join(dirName, "old.txt")
 					if err := os.WriteFile(old, []byte("local edits"), 0644); err != nil {
 						t.Fatal(err)
 					}
@@ -93,7 +94,7 @@ func TestSetupRefreshAndRun(t *testing.T) {
 					download := presetDownloadFixture(t, map[string]string{"preset-main/Taskfile.yml": "version: '3'", "preset-main/.hidden": "kept"})
 					err := prepareSetup(kind, o, io.Discard, func(url, dest string) error { downloads++; return download(url, dest) }, func(dir string) error {
 						runs++
-						want, _ := filepath.Abs(kind)
+						want, _ := filepath.Abs(dirName)
 						if dir != want {
 							t.Fatalf("working directory: %s", dir)
 						}
@@ -114,7 +115,7 @@ func TestSetupRefreshAndRun(t *testing.T) {
 						if kind == "preset" {
 							name = ".hidden"
 						}
-						if _, err := os.Stat(filepath.Join(kind, name)); err != nil {
+						if _, err := os.Stat(filepath.Join(dirName, name)); err != nil {
 							t.Fatal(err)
 						}
 					}
@@ -145,8 +146,8 @@ func TestPresetFailedRefreshPreservesExisting(t *testing.T) {
 	for _, failure := range []string{"download", "invalid-zip", "traversal", "missing-taskfile", "multiple-roots"} {
 		t.Run(failure, func(t *testing.T) {
 			t.Chdir(t.TempDir())
-			os.Mkdir("preset", 0755)
-			os.WriteFile("preset/keep", []byte("original"), 0644)
+			os.Mkdir(".preset", 0755)
+			os.WriteFile(".preset/keep", []byte("original"), 0644)
 			o, _ := parseSetupOptions([]string{"preset"}, io.Discard)
 			download := func(u, dest string) error {
 				switch failure {
@@ -166,7 +167,7 @@ func TestPresetFailedRefreshPreservesExisting(t *testing.T) {
 			if err == nil {
 				t.Fatal("expected failure")
 			}
-			b, err := os.ReadFile("preset/keep")
+			b, err := os.ReadFile(".preset/keep")
 			if err != nil || string(b) != "original" {
 				t.Fatalf("lost original: %s %v", b, err)
 			}
@@ -186,7 +187,7 @@ func TestSetupMissingCacheAndInvalidDestination(t *testing.T) {
 	if err := prepareSetup("preset", o, io.Discard, neverDownload, neverRun); err == nil {
 		t.Fatal("accepted missing cache")
 	}
-	os.WriteFile("preset", []byte("not a directory"), 0644)
+	os.WriteFile(".preset", []byte("not a directory"), 0644)
 	o.noRefresh = false
 	if err := prepareSetup("preset", o, io.Discard, neverDownload, neverRun); err == nil {
 		t.Fatal("replaced file")
@@ -196,7 +197,7 @@ func TestSetupMissingCacheAndInvalidDestination(t *testing.T) {
 func TestSetupRefusesSymlinkDestination(t *testing.T) {
 	t.Chdir(t.TempDir())
 	target := t.TempDir()
-	if err := os.Symlink(target, "preset"); err != nil {
+	if err := os.Symlink(target, ".preset"); err != nil {
 		t.Skip(err)
 	}
 	o, _ := parseSetupOptions([]string{"preset", "--no-run"}, io.Discard)
@@ -254,12 +255,12 @@ func TestSetupProcess(t *testing.T) {
 
 func TestSetupChildFailure(t *testing.T) {
 	t.Chdir(t.TempDir())
-	os.Mkdir("bootstrap", 0755)
+	os.Mkdir(".bootstrap", 0755)
 	name, script := "bootstrap.sh", "#!/bin/sh\necho child-output\nexit 7\n"
 	if runtime.GOOS == "windows" {
 		name, script = "bootstrap.ps1", "Write-Output 'child-output'\nexit 7\n"
 	}
-	if err := os.WriteFile(filepath.Join("bootstrap", name), []byte(script), 0755); err != nil {
+	if err := os.WriteFile(filepath.Join(".bootstrap", name), []byte(script), 0755); err != nil {
 		t.Fatal(err)
 	}
 	if runtime.GOOS != "windows" {
@@ -332,7 +333,7 @@ func TestPresetEndToEnd(t *testing.T) {
 	if resolved, err := filepath.EvalSymlinks(cwd); err == nil {
 		cwd = resolved
 	}
-	dir := filepath.Join(cwd, "preset")
+	dir := filepath.Join(cwd, ".preset")
 	for _, tc := range []struct {
 		args     []string
 		task     string
@@ -362,7 +363,7 @@ func TestPresetEndToEnd(t *testing.T) {
 
 func TestCachedPresetDoesNotRunParentTaskfile(t *testing.T) {
 	t.Chdir(t.TempDir())
-	if err := os.Mkdir("preset", 0755); err != nil {
+	if err := os.Mkdir(".preset", 0755); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile("Taskfile.yml", []byte("version: '3'"), 0644); err != nil {

@@ -101,7 +101,7 @@ func pack(goos, arch, tag string) error {
 	if err = os.Chmod(binaryPath, 0755); err != nil {
 		return err
 	}
-	for _, file := range []string{"LICENSE", "README.md", "bootstrap/slnk-example.yaml"} {
+	for _, file := range []string{"LICENSE", "README.md", ".bootstrap/slnk-example.yaml"} {
 		content, e := os.ReadFile(file)
 		if e != nil {
 			return e

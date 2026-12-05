@@ -10,7 +10,7 @@ import (
 	"strings"
 )
 
-//go:embed all:bootstrap
+//go:embed all:.bootstrap
 var bootstrapFiles embed.FS
 
 func toolCommand(args []string, out io.Writer) error {
@@ -80,14 +80,14 @@ func restoreBootstrap(destination string, out io.Writer) error {
 		return err
 	}
 	defer root.Close()
-	return fs.WalkDir(bootstrapFiles, "bootstrap", func(p string, d fs.DirEntry, walkErr error) error {
+	return fs.WalkDir(bootstrapFiles, ".bootstrap", func(p string, d fs.DirEntry, walkErr error) error {
 		if walkErr != nil {
 			return walkErr
 		}
-		if p == "bootstrap" {
+		if p == ".bootstrap" {
 			return nil
 		}
-		name := strings.TrimPrefix(p, "bootstrap/")
+		name := strings.TrimPrefix(p, ".bootstrap/")
 		if d.IsDir() {
 			return root.MkdirAll(name, 0755)
 		}

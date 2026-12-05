@@ -11,7 +11,7 @@ import (
 )
 
 func TestBootstrapRestorePreservesEdits(t *testing.T) {
-	dir := filepath.Join(t.TempDir(), "bootstrap")
+	dir := filepath.Join(t.TempDir(), ".bootstrap")
 	if err := restoreBootstrap(dir, io.Discard); err != nil {
 		t.Fatal(err)
 	}
@@ -50,7 +50,7 @@ func TestBootstrapShellSyntax(t *testing.T) {
 			t.Skip("Git Bash not installed")
 		}
 	}
-	script, err := filepath.Abs("bootstrap/bootstrap.sh")
+	script, err := filepath.Abs(".bootstrap/bootstrap.sh")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -76,7 +76,7 @@ func TestBootstrapMockInstall(t *testing.T) {
 				t.Skip(shell + " unavailable")
 			}
 			base := t.TempDir()
-			dir := filepath.Join(base, "bootstrap")
+			dir := filepath.Join(base, ".bootstrap")
 			if err := restoreBootstrap(dir, io.Discard); err != nil {
 				t.Fatal(err)
 			}
@@ -165,7 +165,7 @@ func TestBootstrapMockInstall(t *testing.T) {
 			}
 			for _, tool := range tools {
 				isolated := t.TempDir()
-				isolatedScripts := filepath.Join(isolated, "bootstrap")
+				isolatedScripts := filepath.Join(isolated, ".bootstrap")
 				if err := os.Mkdir(isolatedScripts, 0755); err != nil {
 					t.Fatal(err)
 				}
@@ -221,7 +221,7 @@ func TestBootstrapMockInstall(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			expected, _ := bootstrapFiles.ReadDir("bootstrap")
+			expected, _ := bootstrapFiles.ReadDir(".bootstrap")
 			expectedCount := len(expected)
 			hasTmp := false
 			for _, entry := range expected {
