@@ -1,4 +1,5 @@
-﻿$InstallDir = "$HOME/bin"
+﻿param([string]$InstallDir)
+if (!$InstallDir) { $InstallDir = "$HOME/bin" }
 $ErrorActionPreference = 'Stop'
 $InstallDir = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($InstallDir)
 [IO.Directory]::CreateDirectory($InstallDir) | Out-Null

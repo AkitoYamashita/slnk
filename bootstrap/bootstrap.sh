@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 install_dir="$HOME/bin"
+if (( $# > 1 )); then echo 'Usage: bootstrap.sh [INSTALL_DIR]' >&2; exit 2; fi
+install_dir=${1:-"$install_dir"}
 script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 case "$(uname -s)" in
     MINGW*|MSYS*|CYGWIN*)
-        exec powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(cygpath -aw "$script_dir/bootstrap.ps1")" ;;
+        exec powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(cygpath -aw "$script_dir/bootstrap.ps1")" -InstallDir "$(cygpath -aw "$install_dir")" ;;
 esac
 mkdir -p -- "$install_dir"
 install_dir=$(cd -- "$install_dir" && pwd -P)
