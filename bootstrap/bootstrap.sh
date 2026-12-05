@@ -1,47 +1,54 @@
 #!/usr/bin/env bash
 set -euo pipefail
-if (( $# > 1 )); then echo 'Usage: bootstrap.sh [INSTALL_DIR]' >&2; exit 2; fi
-install_dir=${1:-"$HOME/bin"}
+install_dir="$HOME/bin"
 script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 case "$(uname -s)" in
     MINGW*|MSYS*|CYGWIN*)
-        exec powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(cygpath -aw "$script_dir/bootstrap.ps1")" -InstallDir "$(cygpath -aw "$install_dir")" ;;
+        exec powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(cygpath -aw "$script_dir/bootstrap.ps1")" ;;
 esac
 mkdir -p -- "$install_dir"
 install_dir=$(cd -- "$install_dir" && pwd -P)
 printf 'Install directory: %s\n' "$install_dir"
 
-on_path=false
-IFS=: read -r -a entries <<< "$PATH"
-for entry in "${entries[@]}"; do
-    if [[ "${entry:-.}" -ef "$install_dir" ]]; then on_path=true; break; fi
-done
-if [[ $on_path == false ]]; then
+ensure_path_entry() {
+    local dir=$1 entry login_shell profile answer quoted line
+    local -a entries
+    IFS=: read -r -a entries <<< "$PATH"
+    for entry in "${entries[@]}"; do
+        if [[ $entry == "$dir" || "${entry:-.}" -ef "$dir" ]]; then return 0; fi
+    done
     login_shell=${SHELL:-sh}
     case "${login_shell##*/}" in
         zsh) profile="${ZDOTDIR:-$HOME}/.zshrc" ;;
         bash) profile="$HOME/.bashrc" ;;
         *) profile="$HOME/.profile" ;;
     esac
-    printf 'Add %s to PATH in %s? [y/N] ' "$install_dir" "$profile"
+    printf 'Add %s to PATH in %s? [y/N] ' "$dir" "$profile"
     if IFS= read -r answer && [[ "$answer" =~ ^([Yy]|[Yy][Ee][Ss])$ ]]; then
-        quoted=$(printf '%s' "$install_dir" | sed "s/'/'\\\\''/g")
+        quoted=$(printf '%s' "$dir" | sed "s/'/'\\\\''/g")
         line="export PATH=\$PATH:'$quoted'"
         if ! grep -Fqx -- "$line" "$profile" 2>/dev/null; then printf '\n%s\n' "$line" >> "$profile"; fi
-        export PATH="$PATH:$install_dir"
+        export PATH="$PATH:$dir"
     fi
+}
+
+home_bin="$HOME/bin"
+local_bin="$HOME/.local/bin"
+ensure_path_entry "$home_bin"
+if [[ ! "$local_bin" -ef "$home_bin" ]]; then
+    ensure_path_entry "$local_bin"
 fi
-bash "$script_dir/setup_jq.sh" "$install_dir"
-bash "$script_dir/setup_yq.sh" "$install_dir"
-bash "$script_dir/setup_task.sh" "$install_dir"
+if [[ ! "$install_dir" -ef "$home_bin" && ! "$install_dir" -ef "$local_bin" ]]; then
+    ensure_path_entry "$install_dir"
+fi
+for tool in jq yq task; do bash "$script_dir/setup_$tool.sh" "$install_dir"; done
 jq_bin="$install_dir/jq"
 [[ -x "$jq_bin" ]] || jq_bin=$(command -v jq)
-bash "$script_dir/setup_mise.sh" "$install_dir" "$jq_bin"
-bash "$script_dir/setup_makers.sh" "$install_dir" "$jq_bin"
+for tool in mise makers; do bash "$script_dir/setup_$tool.sh" "$install_dir" "$jq_bin"; done
 mise_bin="$install_dir/mise"
 [[ -x "$mise_bin" ]] || mise_bin=$(command -v mise)
-bash "$script_dir/setup_dasel.sh" "$install_dir" "$mise_bin"
-bash "$script_dir/setup_micro.sh" "$install_dir" "$mise_bin"
+for tool in dasel micro; do bash "$script_dir/setup_$tool.sh" "$install_dir" "$mise_bin"; done
+
 
 # 取得したい公開リポジトリのZIP URLを追加する。不要なら配列を空にする。
 repository_urls=(

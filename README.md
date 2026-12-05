@@ -88,7 +88,7 @@ PowerShellでカレントディレクトリの実行ファイルを使う場合�
 セットアップスクリプトは自身の親ディレクトリにある`slnk` / `slnk.exe`を使うため、その実行ファイルがある場所でbootstrapを展開します。
 
 `bootstrap.sh` / `bootstrap.ps1`は、導入先のディレクトリを作成し、各`setup_*`へ配置先を渡して呼び出すプリセットです。
-全ツールの配置先は既定で `~/bin` です。変更する場合は `bash ./bootstrap/bootstrap.sh /path/to/bin` または `.\bootstrap\bootstrap.ps1 -InstallDir D:\tools\bin` のように指定します。配置先が PATH にない場合だけ追加を確認します。承認すると Windows ではユーザー PATH、Bash / Zsh ではシェルの初期化ファイルに保存します。Enter または n でもセットアップは続行します。
+全ツールの配置先は既定で `~/bin` です。変更する場合は、実行前にスクリプト冒頭の `install_dir`（Bash）または `$InstallDir`（PowerShell）を書き換えます。Windows の Git Bash では `bootstrap.ps1` の `$InstallDir` を編集します。`~/bin`、`~/.local/bin`、配置先の順に PATH を確認し、含まれていないディレクトリはそれぞれ追加するか尋ねます。同じディレクトリは一度だけ確認します。承認すると Windows ではユーザー PATH、Bash / Zsh ではシェルの初期化ファイルに保存します。Enter または n でもセットアップは続行します。
 
 ```bash
 bash ./bootstrap/bootstrap.sh

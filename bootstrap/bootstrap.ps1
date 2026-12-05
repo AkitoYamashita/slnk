@@ -1,35 +1,40 @@
-﻿param([string]$InstallDir = "$HOME/bin")
+﻿$InstallDir = "$HOME/bin"
 $ErrorActionPreference = 'Stop'
 $InstallDir = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($InstallDir)
 [IO.Directory]::CreateDirectory($InstallDir) | Out-Null
 Write-Host "Install directory: $InstallDir"
 
-function Test-PathEntry([string]$Value) {
+function Test-PathEntry([string]$Value, [string]$Directory) {
     foreach ($entry in ($Value -split ';')) {
         $expanded = [Environment]::ExpandEnvironmentVariables($entry.Trim('"'))
         if (!$expanded) { continue }
         try { $full = [IO.Path]::GetFullPath($expanded) } catch { continue }
-        if ($full.TrimEnd('\','/') -ieq $InstallDir.TrimEnd('\','/')) { return $true }
+        if ($full.TrimEnd('\','/') -ieq $Directory.TrimEnd('\','/')) { return $true }
     }
     return $false
 }
-if (!(Test-PathEntry $env:Path)) {
+function Add-PathEntry([string]$Directory) {
+    if (Test-PathEntry $env:Path $Directory) { return }
     $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
-    if (Test-PathEntry $userPath) {
-        $env:Path += ";$InstallDir"
-    } else {
-        Write-Host "Add $InstallDir to your user PATH? [y/N] " -NoNewline
-        $answer = [Console]::ReadLine()
-        if ($answer -match '^\s*(y|yes)\s*$') {
-            $key = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Environment')
-            try {
-                $rawPath = if ($key) { $key.GetValue('Path', '', [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames) }
-            } finally { if ($key) { $key.Dispose() } }
-            $newPath = (@($rawPath, $InstallDir) | Where-Object { $_ }) -join ';'
-            [Environment]::SetEnvironmentVariable('Path', $newPath, 'User')
-            $env:Path += ";$InstallDir"
-        }
+    if (!(Test-PathEntry $userPath $Directory)) {
+        Write-Host "Add $Directory to your user PATH? [y/N] " -NoNewline
+        if ([Console]::ReadLine() -notmatch '^\s*(y|yes)\s*$') { return }
+        $key = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Environment')
+        try {
+            $rawPath = if ($key) { $key.GetValue('Path', '', [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames) }
+        } finally { if ($key) { $key.Dispose() } }
+        $newPath = (@($rawPath, $Directory) | Where-Object { $_ }) -join ';'
+        [Environment]::SetEnvironmentVariable('Path', $newPath, 'User')
     }
+    $env:Path += ";$Directory"
+}
+
+$homeBin = [IO.Path]::GetFullPath((Join-Path $HOME 'bin'))
+$localBin = [IO.Path]::GetFullPath((Join-Path $HOME '.local/bin'))
+Add-PathEntry $homeBin
+Add-PathEntry $localBin
+if (!(Test-PathEntry $InstallDir $homeBin) -and !(Test-PathEntry $InstallDir $localBin)) {
+    Add-PathEntry $InstallDir
 }
 foreach ($tool in 'jq','yq','task','mise','makers') {
     & "$PSScriptRoot/setup_$tool.ps1" -InstallDir $InstallDir
@@ -39,6 +44,7 @@ if (!(Test-Path -LiteralPath $mise -PathType Leaf)) { $mise = (Get-Command mise 
 foreach ($tool in 'dasel','micro') {
     & "$PSScriptRoot/setup_$tool.ps1" -InstallDir $InstallDir -MisePath $mise
 }
+
 
 # 取得したい公開リポジトリのZIP URLを追加する。不要なら配列を空にする。
 $RepositoryUrls = @(
