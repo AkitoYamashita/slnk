@@ -42,24 +42,6 @@ func TestBootstrapRestorePreservesEdits(t *testing.T) {
 		t.Fatal("did not restore embedded original")
 	}
 }
-func TestBootstrapRunner(t *testing.T) {
-	for _, goos := range []string{"windows", "linux", "darwin"} {
-		cmd := bootstrapProcess(goos, "path with spaces/bootstrap")
-		script := "bootstrap.sh"
-		if goos == "windows" {
-			script = "bootstrap.ps1"
-		}
-		if cmd.Args[len(cmd.Args)-1] != filepath.Join("path with spaces/bootstrap", script) {
-			t.Fatal(cmd.Args)
-		}
-		if goos == "windows" && cmd.Args[0] != "powershell.exe" {
-			t.Fatal(cmd.Args)
-		}
-		if goos != "windows" && cmd.Args[0] != "bash" {
-			t.Fatal(cmd.Args)
-		}
-	}
-}
 func TestBootstrapShellSyntax(t *testing.T) {
 	bash := "bash"
 	if runtime.GOOS == "windows" {

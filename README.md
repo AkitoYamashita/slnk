@@ -80,8 +80,7 @@ dotfiles:
 `slnk bootstrap`は、jq・yq・task・mise・makers・dasel・micro・herdrを導入するスクリプトと設定例を、カレントディレクトリの`bootstrap/`へ展開します。
 
 ```bash
-slnk bootstrap        # 展開のみ。スクリプトを編集してから実行する場合
-slnk bootstrap --run  # 展開後、そのままセットアップを実行
+slnk bootstrap
 ```
 
 PowerShellでカレントディレクトリの実行ファイルを使う場合は、`slnk`を`.\slnk.exe`に置き換えてください。
@@ -98,7 +97,7 @@ bash ./bootstrap/bootstrap.sh
 .\bootstrap\bootstrap.ps1
 ```
 
-`bootstrap`を再実行しても既存ファイルは保持され、`--run`では編集済みのスクリプトが実行されます。
+`bootstrap`を再実行しても既存ファイルは保持されます。
 導入物は`bootstrap/`の外へ配置されるため、完了後はこのディレクトリを削除できます。
 利用する設定例`bootstrap/slnk-example.yaml`や残したい編集内容は、削除前に外へ保存してください。
 必要になれば再生成できますが、削除した独自編集は復元されません。

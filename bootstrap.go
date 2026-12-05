@@ -6,9 +6,7 @@ import (
 	"io"
 	"io/fs"
 	"os"
-	"os/exec"
 	"path/filepath"
-	"runtime"
 	"strings"
 )
 
@@ -17,23 +15,14 @@ var bootstrapFiles embed.FS
 
 func toolCommand(args []string, out io.Writer) error {
 	if len(args) == 2 && (args[1] == "--help" || args[1] == "-h") {
-		_, err := fmt.Fprintln(out, "slnk download URL --output FILE [--sha256 HEX]\nslnk extract ARCHIVE --dest DIRECTORY\nslnk bootstrap [--run]")
+		_, err := fmt.Fprintln(out, "slnk download URL --output FILE [--sha256 HEX]\nslnk extract ARCHIVE --dest DIRECTORY\nslnk bootstrap")
 		return err
 	}
 	if args[0] == "bootstrap" {
-		if len(args) > 2 || (len(args) == 2 && args[1] != "--run") {
-			return fmt.Errorf("usage: slnk bootstrap [--run]")
+		if len(args) != 1 {
+			return fmt.Errorf("usage: slnk bootstrap")
 		}
-		if err := restoreBootstrap("bootstrap", out); err != nil {
-			return err
-		}
-		if len(args) == 1 {
-			return nil
-		}
-		cmd := bootstrapProcess(runtime.GOOS, "bootstrap")
-		cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, out, out
-		fmt.Fprintln(out, "[run] executing bootstrap script (including any retained edits)")
-		return cmd.Run()
+		return restoreBootstrap("bootstrap", out)
 	}
 	var positional, dest, hash string
 	for i := 1; i < len(args); i++ {
@@ -134,14 +123,4 @@ func restoreBootstrap(destination string, out io.Writer) error {
 		_, err = fmt.Fprintf(out, "[OK] created: %s\n", filepath.Join(destination, name))
 		return err
 	})
-}
-
-func bootstrapProcess(goos, directory string) *exec.Cmd {
-	var cmd *exec.Cmd
-	if goos == "windows" {
-		cmd = exec.Command("powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", filepath.Join(directory, "bootstrap.ps1"))
-	} else {
-		cmd = exec.Command("bash", filepath.Join(directory, "bootstrap.sh"))
-	}
-	return cmd
 }

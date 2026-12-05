@@ -3,10 +3,25 @@
 v0.1.0以降はローカルのGitタグとタグ間の差分から整理した変更履歴です。v0.0.1はタグ作成前の開発履歴として記載しています。日付はタグが指すコミットの日時（日本時間）を使用しています。
 各項目は、そのバージョンで追加・変更された内容を記載しています。
 
+## v1.2.5 — 2026-12-06
+
+- `slnk bootstrap` の `--run` オプションを廃止し、スクリプト展開専用に簡素化しました。
+- `bootstrap/` で公式バイナリが存在しない Linux ARM ツール（Linux ARM の `makers`、`armv6l` の `mise` および依存ツール）をエラー終了せず `[SKIP]` して続行するようにしました。
+
 ## v1.2.4 — 2026-12-06
 
 - Linux ARM64（`aarch64` / `arm64` → `linux-arm64`）および 32bit Linux ARM（`armv6l` / `armv7l` → `linux-arm`、`GOARM=6`）向けの配布ビルド・導入スクリプト（`setup_slnk.sh`）・自己更新（`slnk update`）に対応しました。
 - `bootstrap/` の `setup_jq.sh`・`setup_yq.sh`・`setup_task.sh`・`setup_mise.sh` に Linux ARM 向けのアーキテクチャ分岐を追加しました（公式バイナリが存在する対象のみ）。
+
+## v1.2.3 — 2026-12-06
+
+- 初期ツールの一括セットアップに `herdr`（`setup_herdr.sh` / `setup_herdr.ps1`）を追加しました。`mise` 経由で取得し、配置先または PATH 上に存在する場合はスキップします。
+- README の導入手順と `bootstrap_test.go` の模擬導入テストに `herdr` を追加しました。
+
+## v1.2.2 — 2026-12-05
+
+- `bootstrap.sh` / `bootstrap.ps1` で既定の配置先（`~/bin`）をスクリプト冒頭で変更しやすい形に整理しました。
+- PATH の確認対象を `~/bin`・`~/.local/bin`・配置先の順へ拡張し、未登録のディレクトリを重複なく順番に追加確認するようにしました。
 
 ## v1.2.1 — 2026-12-05
 
