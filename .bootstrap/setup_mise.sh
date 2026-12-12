@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# 個別実行: bash ./setup_mise.sh "$HOME/bin"
+# 個別実行: bash ./setup_mise.sh "$HOME/.local/bin"
 # 配置先・PATHに既存コマンドがあればSKIP。PATHは変更しない。
 set -euo pipefail
 [[ $# -le 2 ]] || { echo 'Too many arguments' >&2; exit 2; }
-install_dir=${1:-"$HOME/bin"}
+install_dir=${1:-"$HOME/.local/bin"}
 # 第2引数はjqのパス（省略時は配置先のjqまたはPATH）。
 jq_bin=${2:-"$install_dir/jq"}
 # スクリプトの親ディレクトリに配置したslnkを使う。PATHは検索しない。

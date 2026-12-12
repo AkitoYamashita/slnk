@@ -111,7 +111,7 @@ func TestBootstrapMockInstall(t *testing.T) {
 				if runtime.GOOS == "windows" && !windows {
 					script = strings.Replace(script, "set -euo pipefail", "set -euo pipefail\nuname() { case \"$1\" in -s) echo Linux;; -m) echo x86_64;; esac; }", 1)
 				}
-				script = strings.ReplaceAll(script, "$HOME/bin", bin)
+				script = strings.ReplaceAll(script, "$HOME/.local/bin", bin)
 				// Ignore host tools; retain destination-based SKIP checks.
 				if windows {
 					script = strings.ReplaceAll(script, "$command = Get-Command $Name -CommandType Application -ErrorAction SilentlyContinue", "$command = $null")

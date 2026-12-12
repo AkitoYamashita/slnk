@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-install_dir="$HOME/bin"
+install_dir="$HOME/.local/bin"
 if (( $# > 1 )); then echo 'Usage: bootstrap.sh [INSTALL_DIR]' >&2; exit 2; fi
 install_dir=${1:-"$install_dir"}
 script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
@@ -34,13 +34,13 @@ ensure_path_entry() {
     fi
 }
 
-home_bin="$HOME/bin"
 local_bin="$HOME/.local/bin"
-ensure_path_entry "$home_bin"
-if [[ ! "$local_bin" -ef "$home_bin" ]]; then
-    ensure_path_entry "$local_bin"
+home_bin="$HOME/bin"
+ensure_path_entry "$local_bin"
+if [[ ! "$home_bin" -ef "$local_bin" ]]; then
+    ensure_path_entry "$home_bin"
 fi
-if [[ ! "$install_dir" -ef "$home_bin" && ! "$install_dir" -ef "$local_bin" ]]; then
+if [[ ! "$install_dir" -ef "$local_bin" && ! "$install_dir" -ef "$home_bin" ]]; then
     ensure_path_entry "$install_dir"
 fi
 for tool in jq yq task; do bash "$script_dir/setup_$tool.sh" "$install_dir"; done

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# 個別実行: bash ./setup_yq.sh "$HOME/bin"
+# 個別実行: bash ./setup_yq.sh "$HOME/.local/bin"
 # 配置先・PATHに既存コマンドがあればSKIP。PATHは変更しない。
 set -euo pipefail
 [[ $# -le 1 ]] || { echo 'Too many arguments' >&2; exit 2; }
-install_dir=${1:-"$HOME/bin"}
+install_dir=${1:-"$HOME/.local/bin"}
 # スクリプトの親ディレクトリに配置したslnkを使う。PATHは検索しない。
 script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 slnk="$script_dir/../slnk"

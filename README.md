@@ -62,7 +62,7 @@ dotfiles:
 
 ## 初期ツールのセットアップ
 
-`slnk bootstrap` で同梱スクリプトを `.bootstrap/` へ再展開し、`jq`・`yq`・`task`・`mise` を `~/bin` へ導入します（Windows は PowerShell、Linux/macOS は Bash。未登録の PATH は追加を確認）。
+`slnk bootstrap` で同梱スクリプトを `.bootstrap/` へ再展開し、`jq`・`yq`・`task`・`mise` を `~/.local/bin` へ導入します（Windows は PowerShell、Linux/macOS は Bash。未登録の PATH は追加を確認）。
 
 ```sh
 slnk bootstrap
@@ -82,8 +82,8 @@ slnk bootstrap
 `.bootstrap/setup_<tool>.{sh,ps1}` はツール単位で直接実行できます（親ディレクトリの `slnk` を使用）。
 
 ```sh
-bash ./.bootstrap/setup_jq.sh "$HOME/bin"          # Bash
-.\.bootstrap\setup_jq.ps1 -InstallDir "$HOME/bin"  # PowerShell
+bash ./.bootstrap/setup_jq.sh "$HOME/.local/bin"          # Bash
+.\.bootstrap\setup_jq.ps1 -InstallDir "$HOME/.local/bin"  # PowerShell
 ```
 
 ## 公開プリセットのセットアップ

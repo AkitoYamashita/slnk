@@ -238,7 +238,7 @@ func setupProcess(kind, dir, task string) (*exec.Cmd, error) {
 			if runtime.GOOS == "windows" {
 				name += ".exe"
 			}
-			for _, bin := range []string{filepath.Join(home, "bin"), filepath.Join(home, ".local", "bin")} {
+			for _, bin := range []string{filepath.Join(home, ".local", "bin"), filepath.Join(home, "bin")} {
 				if program, err = exec.LookPath(filepath.Join(bin, name)); err == nil {
 					break
 				}
@@ -267,7 +267,7 @@ func setupEnvironment() []string {
 		paths = append(paths, filepath.Dir(executable))
 	}
 	if home, err := homeDir(); err == nil {
-		paths = append(paths, filepath.Join(home, "bin"), filepath.Join(home, ".local", "bin"))
+		paths = append(paths, filepath.Join(home, ".local", "bin"), filepath.Join(home, "bin"))
 	}
 	for i, entry := range env {
 		key, _, _ := strings.Cut(entry, "=")

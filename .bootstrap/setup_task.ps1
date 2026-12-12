@@ -1,5 +1,5 @@
-﻿# 個別実行: .\setup_task.ps1 -InstallDir "$HOME/bin"
-param([string]$InstallDir = "$HOME/bin")
+﻿# 個別実行: .\setup_task.ps1 -InstallDir "$HOME/.local/bin"
+param([string]$InstallDir = "$HOME/.local/bin")
 $ErrorActionPreference = 'Stop'
 # スクリプトの親ディレクトリに配置したslnk.exeを使う。PATHは検索しない。
 $SlnkPath = Join-Path (Split-Path $PSScriptRoot -Parent) 'slnk.exe'

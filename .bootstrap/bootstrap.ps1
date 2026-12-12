@@ -1,5 +1,5 @@
 ﻿param([string]$InstallDir)
-if (!$InstallDir) { $InstallDir = "$HOME/bin" }
+if (!$InstallDir) { $InstallDir = "$HOME/.local/bin" }
 $ErrorActionPreference = 'Stop'
 $InstallDir = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($InstallDir)
 [IO.Directory]::CreateDirectory($InstallDir) | Out-Null
@@ -30,11 +30,11 @@ function Add-PathEntry([string]$Directory) {
     $env:Path += ";$Directory"
 }
 
-$homeBin = [IO.Path]::GetFullPath((Join-Path $HOME 'bin'))
 $localBin = [IO.Path]::GetFullPath((Join-Path $HOME '.local/bin'))
-Add-PathEntry $homeBin
+$homeBin = [IO.Path]::GetFullPath((Join-Path $HOME 'bin'))
 Add-PathEntry $localBin
-if (!(Test-PathEntry $InstallDir $homeBin) -and !(Test-PathEntry $InstallDir $localBin)) {
+Add-PathEntry $homeBin
+if (!(Test-PathEntry $InstallDir $localBin) -and !(Test-PathEntry $InstallDir $homeBin)) {
     Add-PathEntry $InstallDir
 }
 foreach ($tool in 'jq','yq','task','mise') {
